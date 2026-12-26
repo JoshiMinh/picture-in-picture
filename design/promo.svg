@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 280" width="440" height="280">
+  <!-- Chrome Web Store small promo tile. No text: it has to read at half size. -->
+  <rect width="440" height="280" fill="#404040"/>
+
+  <!-- the page left behind -->
+  <path d="M96 204H48a14 14 0 0 1-14-14V48a14 14 0 0 1 14-14h268a14 14 0 0 1 14 14v18"
+        fill="none" stroke="#8c8c8c" stroke-width="10" stroke-linecap="round"/>
+  <g fill="#6b6b6b">
+    <circle cx="60" cy="58" r="5"/>
+    <circle cx="78" cy="58" r="5"/>
+    <circle cx="96" cy="58" r="5"/>
+  </g>
+
+  <!-- the floating window -->
+  <clipPath id="screen">
+    <rect x="112" y="80" width="296" height="168" rx="16"/>
+  </clipPath>
+  <g clip-path="url(#screen)">
+    <rect x="112" y="80" width="296" height="168" fill="#c9c9c9"/>
+    <circle cx="338" cy="128" r="22" fill="#ffffff"/>
+    <path d="M112 196l74-66 70 60 46-34 106 76v16H112z" fill="#8c8c8c"/>
+    <path d="M112 222l96-46 92 50 58-24 50 26v20H112z" fill="#565656"/>
+  </g>
+  <rect x="112" y="80" width="296" height="168" rx="16" fill="none" stroke="#ffffff" stroke-width="8"/>
+
+  <!-- its subtitles -->
+  <rect x="160" y="188" width="200" height="24" rx="7" fill="#1f1f1f"/>
+  <rect x="172" y="196" width="176" height="8" rx="4" fill="#ffffff"/>
+  <rect x="192" y="214" width="136" height="24" rx="7" fill="#1f1f1f"/>
+  <rect x="204" y="222" width="112" height="8" rx="4" fill="#ffffff"/>
+</svg>

@@ -77,7 +77,7 @@ pnpm zip
 | `src/entrypoints/` | Background, injected scripts, page bridges, settings |
 | `src/lib/sites/` | One adapter per site |
 | `src/lib/pip/` | Window, captions, controls |
-| `design/` | Icon sources |
+| `design/` | Icon and store art |
 
 ## Chrome Web Store
 
@@ -127,7 +127,7 @@ YouTube, Google or Netflix.
 |---|---|---|---|
 | Store icon | 128x128 PNG | Yes | In the package |
 | Screenshots, 1 to 5 | 1280x800 or 640x400 | Yes | To be taken |
-| Small promo tile | 440x280 PNG or JPEG | No, but it helps ranking | To be made |
+| Small promo tile | 440x280 PNG or JPEG | No, but it helps ranking | `design/promo-440x280.png` |
 | Marquee promo tile | 1400x560 PNG or JPEG | No | Not needed |
 
 Take screenshots with video you have the right to show. Netflix video appears
