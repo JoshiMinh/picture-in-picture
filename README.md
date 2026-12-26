@@ -1,65 +1,65 @@
-# Picture-in-Picture with Captions
+<p align="center">
+  <img src="src/public/assets/icon128.png" width="96" alt="">
+</p>
 
-A Chrome extension that keeps subtitles and playback controls in
-picture-in-picture on YouTube and Netflix. Other sites get Chrome's own video
-picture-in-picture. Forked from
-[GoogleChromeLabs/picture-in-picture-chrome-extension](https://github.com/GoogleChromeLabs/picture-in-picture-chrome-extension)
-(Apache 2.0).
+<h1 align="center">Picture-in-Picture with Captions</h1>
 
-## Use
+<p align="center">Subtitles and playback controls in a floating window, for YouTube and Netflix.</p>
 
-Click the toolbar button or press `Alt+P` (change it at
-`chrome://extensions/shortcuts`). Click again, or close the window, to put the
-video back.
+## Install
 
-On YouTube and Netflix, hover the window for the controls:
-
-| Control | Key |
-|---|---|
-| Play / pause | `Space`, `K` |
-| Back / forward 10 seconds | `J` / `L` |
-| Back / forward 5 seconds | `←` / `→` |
-| Volume / mute | `↑` `↓` / `M` |
-| Subtitles | `C` |
-
-The window also has a seek bar, subtitle size and background settings, next
-video or episode, and skip buttons when the site shows them. Choose the subtitle
-language in the site's player.
-
-Right-click the toolbar button to turn automatic picture-in-picture on or off.
-
-## Known limits
-
-- The captioned window uses Chrome's Document Picture-in-Picture (desktop
-  Chrome), so its title bar shows the site address.
-- Netflix subtitles delivered as images (some languages) cannot be mirrored.
-- Netflix seeking relies on an undocumented player API. The seek controls are
-  hidden if it is unavailable.
-- Selectors can break when the sites change their markup. They live in
-  `src/lib/sites/`.
-- No DRM or playback restriction is bypassed.
-
-## Development
-
-Requires Node 22 or newer and pnpm.
+Requires Node 22+ and pnpm.
 
 ```sh
 pnpm install
-pnpm dev      # rebuild on change
-pnpm build    # output in .output/chrome-mv3
-pnpm compile  # type check
+pnpm build
+```
+
+Open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and
+select `.output/chrome-mv3`.
+
+## Use
+
+Click the toolbar button or press `Alt+P`. Do it again to close the window.
+
+| Action | Key |
+|---|---|
+| Play or pause | `Space`, `K` |
+| Skip 10 seconds | `J`, `L` |
+| Skip 5 seconds | Left, Right |
+| Volume, mute | Up, Down, `M` |
+| Subtitles | `C` |
+
+- Choose the subtitle language in the site's player.
+- Automatic picture-in-picture on tab switch can be turned off by
+  right-clicking the toolbar button.
+- Other sites get Chrome's standard picture-in-picture.
+
+## Limits
+
+- Chrome always shows the site address above the window.
+- While you resize, the picture is cropped to fill the window. Click inside to
+  restore the video's shape.
+- Netflix image-based subtitles cannot be shown.
+- Netflix seeking uses an undocumented API and may stop working.
+- Site redesigns can break subtitle detection.
+- DRM is not bypassed.
+
+## Develop
+
+```sh
+pnpm dev
+pnpm compile
 pnpm test
 ```
 
-Load `.output/chrome-mv3` from `chrome://extensions` (Developer mode, Load
-unpacked).
-
 | Path | Contents |
 |---|---|
-| `src/entrypoints/` | Background worker, injected script, auto PiP, Netflix page bridge |
-| `src/lib/sites/` | One adapter per streaming site |
-| `src/lib/pip/` | PiP window, captions, controls |
+| `src/entrypoints/` | Background, injected scripts, Netflix bridge |
+| `src/lib/sites/` | One adapter per site |
+| `src/lib/pip/` | Window, captions, controls |
 
-Before a release, check on YouTube and Netflix: captions on and off, language
-change, seeking, subtitles while the tab is hidden, next video or episode,
-closing the window, automatic PiP, and native PiP on another site.
+## License
+
+[Apache 2.0](LICENSE). Based on
+[GoogleChromeLabs/picture-in-picture-chrome-extension](https://github.com/GoogleChromeLabs/picture-in-picture-chrome-extension).

@@ -3,8 +3,10 @@ export const styles = `
   html, body { margin:0; width:100%; height:100%; background:#000; overflow:hidden; }
   body { color:#fff; font:13px/1.3 system-ui, sans-serif; user-select:none; }
   [hidden] { display:none !important; }
+  /* cover: no black bars while the frame is dragged; the next click reshapes
+     the window to the video, which brings the cropped edges back. */
   video { position:absolute; inset:0; width:100% !important; height:100% !important;
-    margin:0 !important; transform:none !important; object-fit:contain !important; }
+    margin:0 !important; transform:none !important; object-fit:cover !important; }
 
   .captions { position:absolute; bottom:6%; left:4%; right:4%; text-align:center; z-index:3;
     pointer-events:none; white-space:pre-line; font-weight:600; transition:bottom .15s;
