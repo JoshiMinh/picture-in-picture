@@ -66,14 +66,19 @@ export const styles = `
   .volume { width:0; opacity:0; transition:width .15s, opacity .15s; }
   .sound:hover .volume, .sound:focus-within .volume { width:64px; opacity:1; margin:0 4px; }
 
-  .panel { position:absolute; top:0; right:0; bottom:0; z-index:4; box-sizing:border-box;
-    width:min(230px, 75%); padding:8px; overflow-y:auto; background:rgba(23,23,23,.96); color-scheme:dark;
-    display:flex; flex-direction:column; }
-  .panel button { width:100%; height:auto; min-height:28px; flex:none; justify-content:space-between;
-    gap:8px; padding:4px 8px; border-radius:6px; }
-  .panel .value { color:#b5b5b5; }
-  .panel > div { display:flex; flex-direction:column; gap:2px; margin:auto 0; }
-  .panel button[aria-current=true] { background:rgba(255,255,255,.14); }
+  .row .speed { width:auto; min-width:32px; padding:0 7px; border-radius:16px; font-size:12px; font-weight:600;
+    font-variant-numeric:tabular-nums; }
+
+  .menu { position:absolute; bottom:40px; z-index:4; box-sizing:border-box; min-width:88px;
+    max-width:min(220px, 80%); max-height:calc(100% - 48px); overflow-y:auto; padding:4px; border-radius:8px;
+    background:rgba(23,23,23,.96); color-scheme:dark; display:flex; flex-direction:column; gap:1px; scrollbar-width:thin; }
+  .menu button { display:block; width:100%; height:auto; flex:none; padding:5px 10px; border-radius:5px;
+    text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .menu button[aria-checked=true] { background:rgba(255,255,255,.16); }
+  /* Stays in view under a long list of languages. */
+  .menu [role=menuitem] { position:sticky; bottom:-4px; margin-top:3px; border-radius:0;
+    border-top:1px solid rgba(255,255,255,.15); background:#171717; }
+  .menu [role=menuitem]:hover { background:#333; }
 
   .flash { position:absolute; top:18%; left:50%; transform:translateX(-50%); z-index:5; padding:5px 12px;
     border-radius:999px; background:rgba(20,20,20,.85); white-space:nowrap; pointer-events:none; }

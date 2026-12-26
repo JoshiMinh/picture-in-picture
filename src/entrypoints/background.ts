@@ -122,8 +122,15 @@ export default defineBackground(() => {
     await browser.windows.update(target.id, { left: message.left, top: message.top, width, height });
   }
 
-  browser.runtime.onMessage.addListener((message: MoveMessage, sender, sendResponse) => {
-    if (message?.type !== "pip-move" || sender.tab?.id == null) return;
+  function openSettings(): void {
+    browser.windows.create({ url: "/settings.html", type: "popup", width: 340, height: 480 });
+  }
+
+  type PipMessage = MoveMessage | { type: "pip-settings" };
+  browser.runtime.onMessage.addListener((message: PipMessage, sender, sendResponse) => {
+    if (sender.tab?.id == null) return;
+    if (message?.type === "pip-settings") return openSettings();
+    if (message?.type !== "pip-move") return;
     movePip(message, sender.tab.id)
       .catch(() => {})
       .finally(() => sendResponse(true));
@@ -133,7 +140,7 @@ export default defineBackground(() => {
   // A separate window, not a toolbar popup: the toolbar click must stay PiP.
   browser.contextMenus.onClicked.addListener(({ menuItemId, checked }) => {
     if (menuItemId === SETTINGS) {
-      browser.windows.create({ url: "/settings.html", type: "popup", width: 340, height: 480 });
+      openSettings();
     } else {
       browser.storage.local.set({ autoPip: !!checked });
     }

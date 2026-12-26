@@ -1,6 +1,5 @@
 import { browser } from "wxt/browser";
-import { loadPrefs, savePrefs, type CaptionPrefs } from "../../lib/pip/prefs";
-import { CAPTION_ROWS } from "../../lib/pip/settings";
+import { CAPTION_ROWS, loadPrefs, savePrefs, type CaptionPrefs } from "../../lib/pip/prefs";
 
 const SKIPS = [5, 10, 15, 30];
 

@@ -1,8 +1,8 @@
 import type { SiteAdapter } from "../sites/types";
 import { icon, type IconName } from "./icons";
 import type { LineTracker } from "./lines";
-import type { CaptionPrefs } from "./prefs";
-import { createSettings, SPEEDS } from "./settings";
+import { createMenu } from "./menu";
+import { SPEEDS, type CaptionPrefs } from "./prefs";
 
 const HIDE_AFTER = 2500;
 const FLASH_FOR = 700;
@@ -33,6 +33,8 @@ export interface ControlsOptions {
   lines: LineTracker;
   prefs: CaptionPrefs;
   onPrefsChange(): void;
+  /** Opens the settings window, where the subtitle style lives. */
+  openStyle(): void;
 }
 
 export function formatTime(seconds: number): string {
@@ -45,7 +47,7 @@ export function formatTime(seconds: number): string {
 }
 
 export function createControls(options: ControlsOptions) {
-  const { window: win, site, page, getVideo, lines, prefs, onPrefsChange } = options;
+  const { window: win, site, page, getVideo, lines, prefs, onPrefsChange, openStyle } = options;
   const doc = win.document;
 
   function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = ""): HTMLElementTagNameMap[K] {
@@ -150,12 +152,55 @@ export function createControls(options: ControlsOptions) {
     flash(`${SPEEDS[index]}x`);
   }
 
-  function toggleCaptions(): void {
-    const shown = prefs.show && site.captionsOn(page) !== false;
-    prefs.show = !shown;
-    if (prefs.show) site.enableCaptions(page);
+  const captionsShown = () => prefs.show && site.captionsOn(page) !== false;
+
+  function showCaptions(show: boolean): void {
+    prefs.show = show;
     onPrefsChange();
     update();
+  }
+
+  function toggleCaptions(): void {
+    const show = !captionsShown();
+    if (show) site.enableCaptions(page);
+    showCaptions(show);
+  }
+
+  const menu = createMenu(doc);
+
+  function openSpeeds(): void {
+    const current = getVideo().playbackRate;
+    menu.toggle(
+      speedButton,
+      SPEEDS.map((value) => ({
+        label: `${value}x`,
+        checked: value === current,
+        run() {
+          setSpeed(value);
+          update();
+        },
+      })),
+    );
+  }
+
+  /** Off, then the languages. A site that cannot list them gets a plain switch. */
+  function openSubtitles(): void {
+    const tracks = site.tracks(page);
+    if (!tracks) return toggleCaptions();
+    const shown = captionsShown();
+    menu.toggle(captions, [
+      { label: "Off", checked: !shown, run: () => showCaptions(false) },
+      ...tracks.list.map((track) => ({
+        label: track.label,
+        checked: shown && track.id === tracks.current,
+        run() {
+          site.setTrack(page, track.id);
+          lines.clear();
+          showCaptions(true);
+        },
+      })),
+      { label: "Style...", run: openStyle },
+    ]);
   }
 
   const shade = el("div", "shade");
@@ -182,35 +227,13 @@ export function createControls(options: ControlsOptions) {
   sound.append(mute, volume);
   const time = el("span", "time");
   const replay = makeButton("replay", "Replay line (R)", replayLine);
-  const captions = makeButton("captions", "Subtitles (C)", toggleCaptions);
-  const gear = makeButton("settings", "Settings", () => setPanel(settings.element.hidden));
-  row.append(sound, time, el("span", "spacer"), replay, captions, gear);
+  const captions = makeButton("captions", "Subtitles (C)", openSubtitles);
+  const speedButton = el("button", "speed");
+  speedButton.type = "button";
+  speedButton.addEventListener("click", openSpeeds);
+  row.append(sound, time, el("span", "spacer"), replay, speedButton, captions);
   bar.append(scrubber, row);
   overlay.append(center, bar);
-
-  const settings = createSettings({
-    doc,
-    prefs,
-    getSpeed: () => getVideo().playbackRate,
-    setSpeed,
-    getTracks: () => site.tracks(page),
-    setTrack(id) {
-      site.setTrack(page, id);
-      prefs.show = true;
-      lines.clear();
-    },
-    onPrefsChange() {
-      onPrefsChange();
-      update();
-    },
-  });
-  function setPanel(open: boolean): void {
-    settings.element.hidden = !open;
-    gear.setAttribute("aria-expanded", String(open));
-    settings.reset();
-    if (open) settings.update();
-  }
-  gear.setAttribute("aria-expanded", "false");
 
   const spinner = el("div", "spinner");
   spinner.hidden = true;
@@ -266,8 +289,13 @@ export function createControls(options: ControlsOptions) {
         : "Live";
     }
 
-    captions.setAttribute("aria-pressed", String(prefs.show && site.captionsOn(page) !== false));
-    if (!settings.element.hidden) settings.update();
+    captions.setAttribute("aria-pressed", String(captionsShown()));
+    const rate = `${video.playbackRate}x`;
+    if (speedButton.textContent !== rate) {
+      speedButton.textContent = rate;
+      speedButton.setAttribute("aria-label", `Speed ${rate}`);
+      speedButton.title = "Speed (< >)";
+    }
 
     setIcon(back, "back", `Back ${prefs.skip} seconds (J)`);
     setIcon(forward, "forward", `Forward ${prefs.skip} seconds (L)`);
@@ -281,14 +309,14 @@ export function createControls(options: ControlsOptions) {
   function hide(): void {
     win.clearTimeout(hideTimer);
     doc.body.classList.remove("active");
-    setPanel(false);
+    menu.close();
   }
   function show(): void {
     doc.body.classList.add("active");
     win.clearTimeout(hideTimer);
     hideTimer = win.setTimeout(() => {
-      // Keep the controls while the pointer rests on them or the panel is open.
-      if (!settings.element.hidden || bar.matches(":hover") || center.matches(":hover")) show();
+      // Keep the controls while the pointer rests on them or a list is open.
+      if (!menu.element.hidden || bar.matches(":hover") || center.matches(":hover")) show();
       else hide();
     }, HIDE_AFTER);
   }
@@ -296,11 +324,14 @@ export function createControls(options: ControlsOptions) {
   doc.addEventListener("pointerdown", show);
   doc.documentElement.addEventListener("pointerleave", hide);
   doc.addEventListener("click", (event) => {
+    const target = event.target as Node;
     // A click can land on the video, before the overlay takes the pointer.
-    const { target } = event;
-    if (target !== overlay && target !== getVideo() && target !== doc.body) return;
-    if (settings.element.hidden) togglePlay();
-    else setPanel(false);
+    const onPicture = target === overlay || target === getVideo() || target === doc.body;
+    if (menu.element.hidden) {
+      if (onPicture) togglePlay();
+    } else if (!menu.contains(target)) {
+      menu.close();
+    }
   });
 
   const keys: Record<string, () => void> = {
@@ -317,7 +348,7 @@ export function createControls(options: ControlsOptions) {
     ">": () => stepSpeed(1),
     m: toggleMute,
     c: toggleCaptions,
-    escape: () => setPanel(false),
+    escape: menu.close,
   };
   doc.addEventListener("keydown", (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -358,7 +389,7 @@ export function createControls(options: ControlsOptions) {
   }
 
   return {
-    elements: [shade, overlay, spinner, flashBox, settings.element, chip],
+    elements: [shade, overlay, spinner, flashBox, menu.element, chip],
     bind,
     update,
     destroy(): void {

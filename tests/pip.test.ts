@@ -2,6 +2,7 @@ import { Window as HappyWindow } from "happy-dom";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { formatTime } from "../src/lib/pip/controls";
 import { closeCaptionedPip, openCaptionedPip } from "../src/lib/pip/window";
+import { TRACKS_ATTRIBUTE } from "../src/lib/sites/bridge";
 import { youtube } from "../src/lib/sites/youtube";
 import { fakeLayout, fakeVideo } from "./helpers";
 
@@ -25,7 +26,10 @@ beforeEach(() => {
     </div>`;
 });
 
-afterEach(() => closeCaptionedPip());
+afterEach(() => {
+  closeCaptionedPip();
+  document.documentElement.removeAttribute(TRACKS_ATTRIBUTE);
+});
 
 function mountVideo() {
   const video = fakeVideo(document, { currentTime: 50 });
@@ -142,6 +146,49 @@ test("a click on the picture plays or pauses", async () => {
   await openCaptionedPip(youtube, video);
   video.dispatchEvent(new (pip as any).MouseEvent("click", { bubbles: true }));
   expect(pause).toHaveBeenCalledTimes(1);
+});
+
+const menu = () => pip.document.querySelector<HTMLElement>(".menu")!;
+const choose = (label: string) =>
+  Array.from(menu().querySelectorAll("button"))
+    .find((item) => item.textContent === label)!
+    .click();
+
+test("the speed button lists speeds and applies one", async () => {
+  const video = mountVideo();
+  await openCaptionedPip(youtube, video);
+  button("Speed").click();
+  expect(menu().hidden).toBe(false);
+  choose("1.5x");
+  expect(video.playbackRate).toBe(1.5);
+  expect(menu().hidden).toBe(true);
+  expect(button("Speed").textContent).toBe("1.5x");
+});
+
+test("the subtitles button lists Off, the languages and Style", async () => {
+  document.documentElement.setAttribute(
+    TRACKS_ATTRIBUTE,
+    JSON.stringify({ current: "en", list: [{ id: "en", label: "English" }] }),
+  );
+  await openCaptionedPip(youtube, mountVideo());
+  const captions = pip.document.querySelector<HTMLElement>(".captions")!;
+  button("Subtitles").click();
+  expect(Array.from(menu().children, (item) => item.textContent)).toEqual(["Off", "English", "Style..."]);
+  choose("Off");
+  expect(captions.hidden).toBe(true);
+  button("Subtitles").click();
+  choose("Style...");
+  expect(sent).toHaveBeenCalledWith({ type: "pip-settings" });
+});
+
+test("a click on the picture closes an open list without pausing", async () => {
+  const video = mountVideo();
+  video.pause = vi.fn();
+  await openCaptionedPip(youtube, video);
+  button("Speed").click();
+  video.dispatchEvent(new (pip as any).MouseEvent("click", { bubbles: true }));
+  expect(menu().hidden).toBe(true);
+  expect(video.pause).not.toHaveBeenCalled();
 });
 
 test("formats times", () => {

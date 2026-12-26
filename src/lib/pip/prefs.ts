@@ -20,6 +20,26 @@ export const defaultPrefs: CaptionPrefs = {
   skip: 10,
 };
 
+export const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2];
+
+/** The subtitle style choices offered in the settings window. */
+export const CAPTION_ROWS = [
+  {
+    key: "size",
+    label: "Text size",
+    choices: ["s", "m", "l"],
+    names: ["Small", "Medium", "Large"],
+  },
+  {
+    key: "background",
+    label: "Background",
+    choices: [0, 0.5, 0.75, 1],
+    names: ["None", "50%", "75%", "100%"],
+  },
+  { key: "color", label: "Color", choices: ["white", "yellow"], names: ["White", "Yellow"] },
+  { key: "position", label: "Position", choices: ["bottom", "top"], names: ["Bottom", "Top"] },
+] as const;
+
 export function readPrefs(saved: unknown): CaptionPrefs {
   const prefs = { ...defaultPrefs, ...(saved as Partial<CaptionPrefs> | undefined) };
   // 2.0.0 stored the background as on/off.

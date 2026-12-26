@@ -187,6 +187,9 @@ function mount(pip: Window, site: SiteAdapter, video: HTMLVideoElement, auto: bo
       savePrefs(prefs);
       renderCaptions();
     },
+    openStyle() {
+      browser.runtime.sendMessage({ type: "pip-settings" })?.catch(() => {});
+    },
   });
 
   function renderCaptions(): void {

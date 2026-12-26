@@ -30,8 +30,9 @@ select `.output/chrome-mv3`.
 ## Use
 
 Click the toolbar button or press `Alt+P`. Do it again to close the window.
-Right-click the button and choose **Settings** for automatic picture-in-picture,
-skip length and subtitle defaults.
+In the window, the speed button changes the speed and **CC** turns subtitles off
+or picks their language. Right-click the toolbar button and choose **Settings**
+for automatic picture-in-picture, skip length and subtitle style.
 
 | Action | Key |
 |---|---|

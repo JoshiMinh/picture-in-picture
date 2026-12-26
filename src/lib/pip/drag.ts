@@ -57,7 +57,7 @@ export function enableDrag(pip: Window): void {
   doc.addEventListener("pointerdown", (event) => {
     dragged = false;
     const target = event.target as Element;
-    if (event.button !== 0 || target.closest("button, input, .panel")) return;
+    if (event.button !== 0 || target.closest("button, input, .menu")) return;
     start = {
       x: event.screenX,
       y: event.screenY,
