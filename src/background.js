@@ -13,9 +13,17 @@
 // limitations under the License.
 
 chrome.action.onClicked.addListener((tab) => {
+  if (tab.id == null) return;
+  let hostname = "";
+  try { hostname = new URL(tab.url).hostname; } catch {}
+  const captionSite = hostname === "youtube.com" || hostname.endsWith(".youtube.com") ||
+    hostname === "netflix.com" || hostname.endsWith(".netflix.com");
   chrome.scripting.executeScript({
-    target: { tabId: tab.id, allFrames: true },
-    files: ["script.js"],
+    target: captionSite ? { tabId: tab.id } : { tabId: tab.id, allFrames: true },
+    files: captionSite ? ["captionSupport.js", "captionPip.js"] : ["script.js"],
+  }).catch(() => {
+    chrome.action.setBadgeText({ tabId: tab.id, text: "!" });
+    chrome.action.setTitle({ tabId: tab.id, title: "Picture-in-picture is unavailable on this page" });
   });
 });
 
