@@ -1,0 +1,25 @@
+import { defineConfig } from "wxt";
+
+export default defineConfig({
+  srcDir: "src",
+  publicDir: "src/public",
+  imports: false,
+  manifest: {
+    name: "Picture-in-Picture with Captions",
+    description: "Picture-in-picture with subtitles and playback controls for YouTube and Netflix",
+    icons: {
+      16: "assets/icon16.png",
+      32: "assets/icon32.png",
+      48: "assets/icon48.png",
+      128: "assets/icon128.png",
+    },
+    action: { default_icon: { 16: "assets/icon16.png", 32: "assets/icon32.png" } },
+    commands: {
+      _execute_action: {
+        suggested_key: { windows: "Alt+P", mac: "Alt+P", chromeos: "Alt+P", linux: "Alt+P" },
+      },
+    },
+    permissions: ["contextMenus", "scripting", "storage"],
+    host_permissions: ["<all_urls>"],
+  },
+});
