@@ -191,6 +191,21 @@ test("a click on the picture closes an open list without pausing", async () => {
   expect(video.pause).not.toHaveBeenCalled();
 });
 
+test("a mouse click leaves no focus, and arrows walk an open list", async () => {
+  const video = mountVideo();
+  video.volume = 0.5;
+  await openCaptionedPip(youtube, video);
+  const press = new (pip as any).MouseEvent("mousedown", { bubbles: true, cancelable: true });
+  button("Speed").dispatchEvent(press);
+  expect(press.defaultPrevented).toBe(true);
+
+  button("Speed").click();
+  const arrow = new (pip as any).KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true });
+  pip.document.body.dispatchEvent(arrow);
+  expect(pip.document.activeElement).toBe(menu().querySelector("button"));
+  expect(video.volume).toBe(0.5);
+});
+
 test("formats times", () => {
   expect(formatTime(5)).toBe("0:05");
   expect(formatTime(3725)).toBe("1:02:05");

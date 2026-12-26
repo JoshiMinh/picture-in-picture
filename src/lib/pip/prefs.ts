@@ -42,7 +42,7 @@ export const CAPTION_ROWS = [
 
 export function readPrefs(saved: unknown): CaptionPrefs {
   const prefs = { ...defaultPrefs, ...(saved as Partial<CaptionPrefs> | undefined) };
-  // 2.0.0 stored the background as on/off.
+  // Early builds stored the background as on/off.
   if (typeof prefs.background !== "number") {
     prefs.background = prefs.background ? defaultPrefs.background : 0;
   }

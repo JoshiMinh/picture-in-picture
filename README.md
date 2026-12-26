@@ -89,7 +89,7 @@ needs a developer account (one-time fee) with 2-Step Verification.
 ### Package
 
 Run `pnpm zip` and upload `.output/picture-in-picture-refined-<version>-chrome.zip`.
-Each new upload needs a higher `version` in `package.json`.
+Each new upload needs a higher `version` in `wxt.config.ts`.
 
 ### Store listing
 

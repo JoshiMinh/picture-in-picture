@@ -57,8 +57,10 @@ export function createControls(options: ControlsOptions) {
   }
 
   function setIcon(button: HTMLButtonElement, name: IconName, label: string): void {
-    button.setAttribute("aria-label", label);
-    button.title = label;
+    if (button.title !== label) {
+      button.setAttribute("aria-label", label);
+      button.title = label;
+    }
     if (button.dataset.icon === name) return;
     button.dataset.icon = name;
     button.replaceChildren(icon(doc, name));
@@ -280,7 +282,8 @@ export function createControls(options: ControlsOptions) {
 
     const seekable = site.canSeek(page) && Number.isFinite(video.duration);
     for (const element of [back, forward, scrubber, replay]) element.hidden = !seekable;
-    if (!seeking) {
+    // Not worth redrawing while the controls are out of sight.
+    if (!seeking && doc.body.classList.contains("active")) {
       seek.max = String(seekable ? video.duration : 0);
       seek.value = String(video.currentTime);
       setFill(seek);
@@ -302,7 +305,8 @@ export function createControls(options: ControlsOptions) {
 
     const [skipAction] = site.actions(page);
     chip.hidden = !skipAction;
-    chip.textContent = skipAction?.label ?? "";
+    const chipLabel = skipAction?.label ?? "";
+    if (chip.textContent !== chipLabel) chip.textContent = chipLabel;
   }
 
   let hideTimer: number | undefined;
@@ -312,7 +316,10 @@ export function createControls(options: ControlsOptions) {
     menu.close();
   }
   function show(): void {
-    doc.body.classList.add("active");
+    if (!doc.body.classList.contains("active")) {
+      doc.body.classList.add("active");
+      update();
+    }
     win.clearTimeout(hideTimer);
     hideTimer = win.setTimeout(() => {
       // Keep the controls while the pointer rests on them or a list is open.
@@ -322,6 +329,16 @@ export function createControls(options: ControlsOptions) {
   }
   doc.addEventListener("pointermove", show);
   doc.addEventListener("pointerdown", show);
+  doc.addEventListener("focusin", show);
+  // A mouse click must not leave focus behind, or Space would press that button
+  // again instead of pausing. Keyboard users still Tab to every control.
+  doc.addEventListener("mousedown", (event) => {
+    if ((event.target as Element).closest("button")) event.preventDefault();
+  });
+  // Likewise for sliders, which would keep the arrow keys.
+  for (const slider of [seek, volume]) slider.addEventListener("pointerup", () => slider.blur());
+  // A list placed for the old size would end up in the wrong spot.
+  win.addEventListener("resize", () => menu.close());
   doc.documentElement.addEventListener("pointerleave", hide);
   doc.addEventListener("click", (event) => {
     const target = event.target as Node;
@@ -354,6 +371,11 @@ export function createControls(options: ControlsOptions) {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     const key = event.key.toLowerCase();
     const tag = (event.target as Element | null)?.tagName;
+    if (!menu.element.hidden && (key === "arrowup" || key === "arrowdown")) {
+      event.preventDefault();
+      menu.move(key === "arrowup" ? -1 : 1);
+      return;
+    }
     // Focused buttons and sliders keep their own keys.
     if (tag === "BUTTON" && key === " ") return;
     if (tag === "INPUT" && key.startsWith("arrow")) return;

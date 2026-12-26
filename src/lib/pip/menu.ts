@@ -44,9 +44,18 @@ export function createMenu(doc: Document) {
     element.querySelector("[aria-checked=true]")?.scrollIntoView({ block: "nearest" });
   }
 
+  /** Moves keyboard focus up or down the list. */
+  function move(step: number): void {
+    const items = Array.from(element.querySelectorAll("button"));
+    const at = items.indexOf(doc.activeElement as HTMLButtonElement);
+    const from = at < 0 && step < 0 ? 0 : at;
+    items[(from + step + items.length) % items.length]?.focus();
+  }
+
   return {
     element,
     close,
+    move,
     /** Opens the list under `button`, or closes it if it is already showing. */
     toggle(button: HTMLElement, items: MenuItem[]): void {
       if (anchor === button) close();
