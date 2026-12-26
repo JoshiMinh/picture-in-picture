@@ -1,15 +1,24 @@
 import type { SiteAdapter } from "../sites/types";
 import { icon, type IconName } from "./icons";
+import type { LineTracker } from "./lines";
 import type { CaptionPrefs } from "./prefs";
+import { createSettings, SPEEDS } from "./settings";
 
 const SKIP = 10;
 const HIDE_AFTER = 2500;
+const FLASH_FOR = 700;
 const VIDEO_EVENTS = [
   "play",
+  "playing",
   "pause",
+  "waiting",
+  "canplay",
+  "seeking",
+  "seeked",
   "timeupdate",
   "durationchange",
   "volumechange",
+  "ratechange",
   "loadedmetadata",
   "emptied",
 ];
@@ -20,6 +29,7 @@ export interface ControlsOptions {
   /** The opener page, where the site's player lives. */
   page: Document;
   getVideo(): HTMLVideoElement;
+  lines: LineTracker;
   prefs: CaptionPrefs;
   onPrefsChange(): void;
 }
@@ -34,7 +44,7 @@ export function formatTime(seconds: number): string {
 }
 
 export function createControls(options: ControlsOptions) {
-  const { window: win, site, page, getVideo, prefs, onPrefsChange } = options;
+  const { window: win, site, page, getVideo, lines, prefs, onPrefsChange } = options;
   const doc = win.document;
 
   function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = ""): HTMLElementTagNameMap[K] {
@@ -68,6 +78,23 @@ export function createControls(options: ControlsOptions) {
     return input;
   }
 
+  /** Colors the played part of a slider. */
+  function setFill(input: HTMLInputElement): void {
+    const max = Number(input.max) || 1;
+    input.style.setProperty("--fill", `${(Number(input.value) / max) * 100}%`);
+  }
+
+  const flashBox = el("div", "flash");
+  flashBox.hidden = true;
+  flashBox.setAttribute("aria-live", "polite");
+  let flashTimer: number | undefined;
+  function flash(text: string): void {
+    flashBox.textContent = text;
+    flashBox.hidden = false;
+    win.clearTimeout(flashTimer);
+    flashTimer = win.setTimeout(() => (flashBox.hidden = true), FLASH_FOR);
+  }
+
   function togglePlay(): void {
     const video = getVideo();
     if (video.paused) site.play(video);
@@ -76,18 +103,50 @@ export function createControls(options: ControlsOptions) {
 
   function skip(seconds: number): void {
     const video = getVideo();
-    if (site.canSeek(page)) site.seek(video, video.currentTime + seconds);
+    if (!site.canSeek(page)) return;
+    site.seek(video, video.currentTime + seconds);
+    flash(`${seconds > 0 ? "+" : "−"}${Math.abs(seconds)}s`);
+  }
+
+  function replayLine(): void {
+    const video = getVideo();
+    if (!site.canSeek(page)) return;
+    const start = lines.replayFrom(video.currentTime);
+    // No line seen yet (subtitles off): step back a little instead.
+    site.seek(video, start ?? video.currentTime - 5);
+    site.play(video);
+    flash("Replay");
   }
 
   function toggleMute(): void {
     const video = getVideo();
     video.muted = !video.muted;
+    flash(video.muted ? "Muted" : "Sound on");
   }
 
   function setVolume(value: number): void {
     const video = getVideo();
     video.volume = Math.min(Math.max(value, 0), 1);
     video.muted = video.volume === 0;
+  }
+
+  function stepVolume(step: number): void {
+    setVolume(getVideo().volume + step);
+    flash(`Volume ${Math.round(getVideo().volume * 100)}%`);
+  }
+
+  // Undefined until the viewer picks one, so the site's own speed is kept.
+  let speed: number | undefined;
+  function setSpeed(value: number): void {
+    speed = value;
+    getVideo().playbackRate = value;
+  }
+
+  function stepSpeed(step: number): void {
+    const current = SPEEDS.indexOf(getVideo().playbackRate);
+    const index = Math.min(Math.max((current < 0 ? 1 : current) + step, 0), SPEEDS.length - 1);
+    setSpeed(SPEEDS[index]!);
+    flash(`${SPEEDS[index]}x`);
   }
 
   function toggleCaptions(): void {
@@ -98,6 +157,7 @@ export function createControls(options: ControlsOptions) {
     update();
   }
 
+  const shade = el("div", "shade");
   const overlay = el("div", "overlay");
   const center = el("div", "center");
   const back = makeButton("back", `Back ${SKIP} seconds (J)`, () => skip(-SKIP));
@@ -106,51 +166,45 @@ export function createControls(options: ControlsOptions) {
   center.append(back, play, forward);
 
   const bar = el("div", "bar");
+  const scrubber = el("div", "scrubber");
   const seek = range("seek", "Seek");
+  const preview = el("span", "preview");
+  preview.hidden = true;
+  scrubber.append(seek, preview);
   const row = el("div", "row");
-  const time = el("span", "time");
+  const sound = el("div", "sound");
   const mute = makeButton("volume", "Mute (M)", toggleMute);
   const volume = range("volume", "Volume");
   volume.max = "1";
+  sound.append(mute, volume);
+  const time = el("span", "time");
+  const replay = makeButton("replay", "Replay line (R)", replayLine);
   const captions = makeButton("captions", "Subtitles (C)", toggleCaptions);
-  const appearance = makeButton("textSize", "Subtitle appearance", () => {
-    menu.hidden = !menu.hidden;
-    appearance.setAttribute("aria-expanded", String(!menu.hidden));
-  });
-  appearance.setAttribute("aria-expanded", "false");
+  const gear = makeButton("settings", "Settings", () => setPanel(settings.element.hidden));
   const next = makeButton("next", "Next", () => runAction("next"));
-  row.append(mute, volume, time, el("span", "spacer"), captions, appearance, next);
-  bar.append(seek, row);
+  row.append(sound, time, el("span", "spacer"), replay, captions, gear, next);
+  bar.append(scrubber, row);
   overlay.append(center, bar);
 
-  const menu = el("div", "menu");
-  menu.hidden = true;
-  menu.setAttribute("role", "group");
-  menu.setAttribute("aria-label", "Subtitle appearance");
-  const choices = ([
-    ["s", "Small"],
-    ["m", "Medium"],
-    ["l", "Large"],
-  ] as const).map(([size, label]) => {
-    const button = el("button");
-    button.type = "button";
-    button.textContent = label;
-    button.addEventListener("click", () => {
-      prefs.size = size;
+  const settings = createSettings({
+    doc,
+    prefs,
+    getSpeed: () => getVideo().playbackRate,
+    setSpeed,
+    onPrefsChange() {
       onPrefsChange();
       update();
-    });
-    return [size, button] as const;
+    },
   });
-  const background = el("button");
-  background.type = "button";
-  background.textContent = "Background";
-  background.addEventListener("click", () => {
-    prefs.background = !prefs.background;
-    onPrefsChange();
-    update();
-  });
-  menu.append(...choices.map(([, button]) => button), background);
+  function setPanel(open: boolean): void {
+    settings.element.hidden = !open;
+    gear.setAttribute("aria-expanded", String(open));
+    if (open) settings.update();
+  }
+  gear.setAttribute("aria-expanded", "false");
+
+  const spinner = el("div", "spinner");
+  spinner.hidden = true;
 
   const chip = el("button", "chip");
   chip.type = "button";
@@ -165,12 +219,22 @@ export function createControls(options: ControlsOptions) {
   let seeking = false;
   seek.addEventListener("input", () => {
     seeking = true;
+    setFill(seek);
     time.textContent = `${formatTime(Number(seek.value))} / ${formatTime(getVideo().duration)}`;
   });
   seek.addEventListener("change", () => {
     seeking = false;
     site.seek(getVideo(), Number(seek.value));
   });
+  seek.addEventListener("pointermove", (event) => {
+    const box = seek.getBoundingClientRect();
+    if (!box.width) return;
+    const at = Math.min(Math.max((event.clientX - box.left) / box.width, 0), 1);
+    preview.textContent = formatTime(at * Number(seek.max));
+    preview.style.left = `${Math.min(Math.max(at * 100, 6), 94)}%`;
+    preview.hidden = false;
+  });
+  seek.addEventListener("pointerleave", () => (preview.hidden = true));
   volume.addEventListener("input", () => setVolume(Number(volume.value)));
 
   function update(): void {
@@ -179,22 +243,22 @@ export function createControls(options: ControlsOptions) {
     const silent = video.muted || video.volume === 0;
     setIcon(mute, silent ? "muted" : "volume", silent ? "Unmute (M)" : "Mute (M)");
     volume.value = String(silent ? 0 : video.volume);
+    setFill(volume);
+    spinner.hidden = !(video.seeking || (!video.paused && video.readyState < 3));
 
     const seekable = site.canSeek(page) && Number.isFinite(video.duration);
-    for (const element of [back, forward, seek]) element.hidden = !seekable;
+    for (const element of [back, forward, scrubber, replay]) element.hidden = !seekable;
     if (!seeking) {
       seek.max = String(seekable ? video.duration : 0);
       seek.value = String(video.currentTime);
+      setFill(seek);
       time.textContent = Number.isFinite(video.duration)
         ? `${formatTime(video.currentTime)} / ${formatTime(video.duration)}`
         : "Live";
     }
 
     captions.setAttribute("aria-pressed", String(prefs.show && site.captionsOn(page) !== false));
-    for (const [size, button] of choices) {
-      button.setAttribute("aria-pressed", String(prefs.size === size));
-    }
-    background.setAttribute("aria-pressed", String(prefs.background));
+    if (!settings.element.hidden) settings.update();
 
     const actions = site.actions(page);
     const skipAction = actions.find((action) => action.id === "skip");
@@ -209,15 +273,14 @@ export function createControls(options: ControlsOptions) {
   function hide(): void {
     win.clearTimeout(hideTimer);
     doc.body.classList.remove("active");
-    menu.hidden = true;
-    appearance.setAttribute("aria-expanded", "false");
+    setPanel(false);
   }
   function show(): void {
     doc.body.classList.add("active");
     win.clearTimeout(hideTimer);
     hideTimer = win.setTimeout(() => {
-      // Keep the controls while the pointer rests on them or the menu is open.
-      if (!menu.hidden || bar.matches(":hover") || center.matches(":hover")) show();
+      // Keep the controls while the pointer rests on them or the panel is open.
+      if (!settings.element.hidden || bar.matches(":hover") || center.matches(":hover")) show();
       else hide();
     }, HIDE_AFTER);
   }
@@ -225,7 +288,9 @@ export function createControls(options: ControlsOptions) {
   doc.addEventListener("pointerdown", show);
   doc.documentElement.addEventListener("pointerleave", hide);
   overlay.addEventListener("click", (event) => {
-    if (event.target === overlay) togglePlay();
+    if (event.target !== overlay) return;
+    if (settings.element.hidden) togglePlay();
+    else setPanel(false);
   });
 
   const keys: Record<string, () => void> = {
@@ -233,12 +298,16 @@ export function createControls(options: ControlsOptions) {
     k: togglePlay,
     j: () => skip(-SKIP),
     l: () => skip(SKIP),
+    r: replayLine,
     arrowleft: () => skip(-5),
     arrowright: () => skip(5),
-    arrowup: () => setVolume(getVideo().volume + 0.05),
-    arrowdown: () => setVolume(getVideo().volume - 0.05),
+    arrowup: () => stepVolume(0.05),
+    arrowdown: () => stepVolume(-0.05),
+    "<": () => stepSpeed(-1),
+    ">": () => stepSpeed(1),
     m: toggleMute,
     c: toggleCaptions,
+    escape: () => setPanel(false),
   };
   doc.addEventListener("keydown", (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -255,22 +324,30 @@ export function createControls(options: ControlsOptions) {
   });
 
   let bound: HTMLVideoElement | undefined;
+  function onNewSource(): void {
+    lines.clear();
+  }
   function bind(video?: HTMLVideoElement): void {
     for (const type of VIDEO_EVENTS) {
       bound?.removeEventListener(type, update);
       video?.addEventListener(type, update);
     }
+    bound?.removeEventListener("emptied", onNewSource);
+    video?.addEventListener("emptied", onNewSource);
+    if (video !== bound) lines.clear();
+    if (video && speed) video.playbackRate = speed;
     bound = video;
     seeking = false;
   }
 
   return {
-    elements: [overlay, menu, chip],
+    elements: [shade, overlay, spinner, flashBox, settings.element, chip],
     bind,
     update,
     destroy(): void {
       bind(undefined);
       win.clearTimeout(hideTimer);
+      win.clearTimeout(flashTimer);
     },
   };
 }

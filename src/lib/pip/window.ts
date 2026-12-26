@@ -1,6 +1,7 @@
 import type { SiteAdapter } from "../sites/types";
 import { createCaptions } from "./captions";
 import { createControls } from "./controls";
+import { createLineTracker } from "./lines";
 import { showNotice } from "./notice";
 import { defaultPrefs, loadPrefs, savePrefs } from "./prefs";
 import { styles } from "./styles";
@@ -91,6 +92,7 @@ function borrow(video: HTMLVideoElement, into: HTMLElement) {
   const placeholder = document.createComment("Picture-in-picture video");
   const style = video.getAttribute("style");
   const controls = video.controls;
+  const rate = video.playbackRate;
   video.before(placeholder);
   video.removeAttribute("style");
   video.controls = false;
@@ -109,6 +111,7 @@ function borrow(video: HTMLVideoElement, into: HTMLElement) {
       if (style === null) video.removeAttribute("style");
       else video.setAttribute("style", style);
       video.controls = controls;
+      video.playbackRate = rate;
       // Lets the player lay the video out again.
       window.dispatchEvent(new Event("resize"));
     },
@@ -129,7 +132,9 @@ function mount(pip: Window, site: SiteAdapter, video: HTMLVideoElement, auto: bo
   let queued = false;
 
   const captions = createCaptions(doc);
+  const lines = createLineTracker();
   const controls = createControls({
+    lines,
     window: pip,
     site,
     page: document,
@@ -143,7 +148,10 @@ function mount(pip: Window, site: SiteAdapter, video: HTMLVideoElement, auto: bo
 
   function renderCaptions(): void {
     queued = false;
-    if (!closed) captions.render(site.readCaption(document), prefs);
+    if (closed) return;
+    const caption = site.readCaption(document);
+    lines.record(caption, borrowed.video.currentTime);
+    captions.render(caption, prefs);
   }
 
   // Mutation callbacks are not throttled in hidden tabs, unlike page timers.

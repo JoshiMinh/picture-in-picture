@@ -29,7 +29,11 @@ Click the toolbar button or press `Alt+P`. Do it again to close the window.
 | Skip 5 seconds | Left, Right |
 | Volume, mute | Up, Down, `M` |
 | Subtitles | `C` |
+| Replay the last line | `R` |
+| Slower, faster | `<`, `>` |
 
+- The settings button sets speed and subtitle size, background, color and
+  position.
 - Choose the subtitle language in the site's player.
 - Automatic picture-in-picture on tab switch can be turned off by
   right-clicking the toolbar button.

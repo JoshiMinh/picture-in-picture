@@ -13,7 +13,9 @@ export function createCaptions(doc: Document) {
       if (text.textContent !== caption) text.textContent = caption;
       element.hidden = !prefs.show || !caption;
       element.dataset.size = prefs.size;
-      element.dataset.background = String(prefs.background);
+      element.dataset.color = prefs.color;
+      element.dataset.position = prefs.position;
+      element.style.setProperty("--box", String(prefs.background));
     },
   };
 }

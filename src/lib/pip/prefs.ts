@@ -3,15 +3,33 @@ import { browser } from "wxt/browser";
 export interface CaptionPrefs {
   show: boolean;
   size: "s" | "m" | "l";
-  background: boolean;
+  /** Opacity of the box behind the text, 0 to 1. */
+  background: number;
+  color: "white" | "yellow";
+  position: "bottom" | "top";
 }
 
-export const defaultPrefs: CaptionPrefs = { show: true, size: "m", background: true };
+export const defaultPrefs: CaptionPrefs = {
+  show: true,
+  size: "m",
+  background: 0.75,
+  color: "white",
+  position: "bottom",
+};
+
+export function readPrefs(saved: unknown): CaptionPrefs {
+  const prefs = { ...defaultPrefs, ...(saved as Partial<CaptionPrefs> | undefined) };
+  // 2.0.0 stored the background as on/off.
+  if (typeof prefs.background !== "number") {
+    prefs.background = prefs.background ? defaultPrefs.background : 0;
+  }
+  return prefs;
+}
 
 export async function loadPrefs(): Promise<CaptionPrefs> {
   try {
     const { captionPrefs } = await browser.storage.local.get("captionPrefs");
-    return { ...defaultPrefs, ...(captionPrefs as Partial<CaptionPrefs> | undefined) };
+    return readPrefs(captionPrefs);
   } catch {
     return { ...defaultPrefs };
   }
