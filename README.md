@@ -2,7 +2,7 @@
   <img src="src/public/assets/icon128.png" width="96" alt="">
 </p>
 
-<h1 align="center">Picture-in-Picture with Captions</h1>
+<h1 align="center">Picture-in-Picture Refined</h1>
 
 <p align="center">Subtitles and playback controls in a floating window, for YouTube and Netflix.</p>
 
@@ -33,6 +33,7 @@ Click the toolbar button or press `Alt+P`. Do it again to close the window.
 | Previous or next video or episode | On-screen buttons |
 | Slower, faster | `<`, `>` |
 
+- Drag anywhere on the picture to move the window.
 - The settings button in the window sets the subtitle language, speed and
   subtitle style.
 - Right-click the toolbar button and choose Settings for automatic

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { browser } from "wxt/browser";
 import { defineBackground } from "wxt/utils/define-background";
+import { pickPipWindow, type MoveMessage } from "../lib/pip/drag";
 import { getSite } from "../lib/sites";
 
 const AUTO_PIP = "autoPip";
@@ -95,6 +96,31 @@ export default defineBackground(() => {
     browser.action.setBadgeBackgroundColor({ color: "#4285F4" });
     browser.action.setBadgeTextColor({ color: "#fff" });
     await applyAutoPip(await isAutoPipOn());
+  });
+
+  // Moves the PiP window while its picture is being dragged.
+  let dragging: { key: string; window: Promise<{ id?: number; width?: number; height?: number } | undefined> };
+  async function movePip(message: MoveMessage, tabId: number): Promise<void> {
+    const key = `${tabId}:${message.drag}`;
+    if (dragging?.key !== key) {
+      dragging = {
+        key,
+        window: browser.windows.getAll().then((all) => pickPipWindow(all, message.from)),
+      };
+    }
+    const target = await dragging.window;
+    if (target?.id == null) return;
+    // Passing the starting size stops it from creeping while moving.
+    const { width, height } = target;
+    await browser.windows.update(target.id, { left: message.left, top: message.top, width, height });
+  }
+
+  browser.runtime.onMessage.addListener((message: MoveMessage, sender, sendResponse) => {
+    if (message?.type !== "pip-move" || sender.tab?.id == null) return;
+    movePip(message, sender.tab.id)
+      .catch(() => {})
+      .finally(() => sendResponse(true));
+    return true;
   });
 
   // A separate window, not a toolbar popup: the toolbar click must stay PiP.

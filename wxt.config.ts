@@ -5,7 +5,7 @@ export default defineConfig({
   publicDir: "src/public",
   imports: false,
   manifest: {
-    name: "Picture-in-Picture with Captions",
+    name: "Picture-in-Picture Refined",
     description: "Picture-in-picture with subtitles and playback controls for YouTube and Netflix",
     icons: {
       16: "assets/icon16.png",

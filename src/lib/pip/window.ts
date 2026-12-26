@@ -2,6 +2,7 @@ import { browser } from "wxt/browser";
 import type { SiteAdapter } from "../sites/types";
 import { createCaptions } from "./captions";
 import { createControls } from "./controls";
+import { enableDrag } from "./drag";
 import { createLineTracker } from "./lines";
 import { showNotice } from "./notice";
 import { defaultPrefs, loadPrefs, readPrefs, savePrefs } from "./prefs";
@@ -226,6 +227,7 @@ function mount(pip: Window, site: SiteAdapter, video: HTMLVideoElement, auto: bo
   const fit = () => fitToVideo(pip, borrowed.video);
   doc.addEventListener("pointerup", fit);
   doc.addEventListener("keydown", fit);
+  enableDrag(pip);
   pip.addEventListener("pagehide", restore, { once: true });
   window.addEventListener("pagehide", close);
   if (auto) document.addEventListener("visibilitychange", onVisible);
