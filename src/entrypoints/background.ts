@@ -61,7 +61,8 @@ export default defineBackground(() => {
 
   async function applyAutoPip(on: boolean): Promise<void> {
     browser.action.setTitle({ title: `Automatic picture-in-picture (${on ? "on" : "off"})` });
-    browser.action.setBadgeText({ text: on ? "★" : "" });
+    // No "on" badge: it covered half the icon. Clears the one older versions set.
+    browser.action.setBadgeText({ text: "" });
     const registered = await browser.scripting.getRegisteredContentScripts({ ids: [AUTO_PIP] });
     if (on && registered.length === 0) {
       await browser.scripting.registerContentScripts([
@@ -93,8 +94,6 @@ export default defineBackground(() => {
   });
 
   browser.runtime.onStartup.addListener(async () => {
-    browser.action.setBadgeBackgroundColor({ color: "#4285F4" });
-    browser.action.setBadgeTextColor({ color: "#fff" });
     await applyAutoPip(await isAutoPipOn());
   });
 
