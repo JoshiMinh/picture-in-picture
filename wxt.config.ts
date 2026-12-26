@@ -1,9 +1,16 @@
+import { resolve } from "node:path";
 import { defineConfig } from "wxt";
 
 export default defineConfig({
   srcDir: "src",
   publicDir: "src/public",
   imports: false,
+  hooks: {
+    // The package carries the licence with it.
+    "build:publicAssets": (_wxt, files) => {
+      files.push({ absoluteSrc: resolve("LICENSE"), relativeDest: "LICENSE" });
+    },
+  },
   manifest: {
     name: "Picture-in-Picture Refined",
     description: "Picture-in-picture with subtitles and playback controls for YouTube and Netflix",

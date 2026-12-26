@@ -6,6 +6,8 @@ import { createSettings, SPEEDS } from "./settings";
 
 const HIDE_AFTER = 2500;
 const FLASH_FOR = 700;
+// Holding one of these keys down must not flip the state back and forth.
+const ONCE_PER_PRESS = new Set([" ", "k", "m", "c", "r"]);
 const VIDEO_EVENTS = [
   "play",
   "playing",
@@ -225,6 +227,10 @@ export function createControls(options: ControlsOptions) {
     setFill(seek);
     time.textContent = `${formatTime(Number(seek.value))} / ${formatTime(getVideo().duration)}`;
   });
+  // No "change" event fires when a drag ends where it started.
+  const release = () => (seeking = false);
+  seek.addEventListener("pointerup", release);
+  seek.addEventListener("pointercancel", release);
   seek.addEventListener("change", () => {
     seeking = false;
     site.seek(getVideo(), Number(seek.value));
@@ -289,8 +295,10 @@ export function createControls(options: ControlsOptions) {
   doc.addEventListener("pointermove", show);
   doc.addEventListener("pointerdown", show);
   doc.documentElement.addEventListener("pointerleave", hide);
-  overlay.addEventListener("click", (event) => {
-    if (event.target !== overlay) return;
+  doc.addEventListener("click", (event) => {
+    // A click can land on the video, before the overlay takes the pointer.
+    const { target } = event;
+    if (target !== overlay && target !== getVideo() && target !== doc.body) return;
     if (settings.element.hidden) togglePlay();
     else setPanel(false);
   });
@@ -321,6 +329,7 @@ export function createControls(options: ControlsOptions) {
     const handler = keys[key];
     if (!handler) return;
     event.preventDefault();
+    if (event.repeat && ONCE_PER_PRESS.has(key)) return;
     handler();
     show();
   });
@@ -329,6 +338,10 @@ export function createControls(options: ControlsOptions) {
   function onNewSource(): void {
     lines.clear();
   }
+  // Players reset the speed when they load the next video.
+  function keepSpeed(): void {
+    if (bound && speed) bound.playbackRate = speed;
+  }
   function bind(video?: HTMLVideoElement): void {
     for (const type of VIDEO_EVENTS) {
       bound?.removeEventListener(type, update);
@@ -336,9 +349,11 @@ export function createControls(options: ControlsOptions) {
     }
     bound?.removeEventListener("emptied", onNewSource);
     video?.addEventListener("emptied", onNewSource);
+    bound?.removeEventListener("loadedmetadata", keepSpeed);
+    video?.addEventListener("loadedmetadata", keepSpeed);
     if (video !== bound) lines.clear();
-    if (video && speed) video.playbackRate = speed;
     bound = video;
+    keepSpeed();
     seeking = false;
   }
 

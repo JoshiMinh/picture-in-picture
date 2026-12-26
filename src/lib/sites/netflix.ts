@@ -1,5 +1,5 @@
 import { findVisibleVideo } from "../video";
-import { CAPTIONS_ATTRIBUTE, readTracks, READY_ATTRIBUTE, sendBridge } from "./bridge";
+import { CAPTIONS_ATTRIBUTE, probe, readTracks, READY_ATTRIBUTE, sendBridge } from "./bridge";
 import { html5Controls, isVisible, pageButton } from "./generic";
 import type { SiteAction, SiteAdapter } from "./types";
 
@@ -10,7 +10,7 @@ function lineText(node: Node): string {
 }
 
 function bridgeReady(doc: Document): boolean {
-  sendBridge(doc, { type: "probe" });
+  probe(doc);
   return doc.documentElement.hasAttribute(READY_ATTRIBUTE);
 }
 

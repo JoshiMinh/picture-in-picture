@@ -7,6 +7,22 @@ import { getSite } from "../lib/sites";
 
 const AUTO_PIP = "autoPip";
 const SETTINGS = "settings";
+const SITE_MATCHES = ["*://*.youtube.com/*", "*://*.netflix.com/*"];
+const AUTO_PIP_SCRIPTS = [
+  {
+    id: AUTO_PIP,
+    js: ["content-scripts/auto-pip.js"],
+    matches: SITE_MATCHES,
+    runAt: "document_start" as const,
+  },
+  {
+    id: `${AUTO_PIP}Native`,
+    js: ["content-scripts/auto-pip-native.js"],
+    matches: ["<all_urls>"],
+    excludeMatches: SITE_MATCHES,
+    runAt: "document_start" as const,
+  },
+];
 
 export default defineBackground(() => {
   browser.action.onClicked.addListener((tab) => {
@@ -39,9 +55,7 @@ export default defineBackground(() => {
 
   // Content scripts only load with a page, so reach the tabs that are already open.
   async function prepareOpenTabs(autoPip: boolean): Promise<void> {
-    const tabs = await browser.tabs.query({
-      url: ["*://*.youtube.com/*", "*://*.netflix.com/*"],
-    });
+    const tabs = await browser.tabs.query({ url: SITE_MATCHES });
     for (const { id, url } of tabs) {
       if (id == null || !url) continue;
       const site = getSite(new URL(url).hostname);
@@ -63,19 +77,13 @@ export default defineBackground(() => {
     browser.action.setTitle({ title: `Automatic picture-in-picture (${on ? "on" : "off"})` });
     // No "on" badge: it covered half the icon. Clears the one older versions set.
     browser.action.setBadgeText({ text: "" });
-    const registered = await browser.scripting.getRegisteredContentScripts({ ids: [AUTO_PIP] });
-    if (on && registered.length === 0) {
-      await browser.scripting.registerContentScripts([
-        {
-          id: AUTO_PIP,
-          js: ["content-scripts/auto-pip.js"],
-          matches: ["<all_urls>"],
-          runAt: "document_start",
-        },
-      ]);
-    } else if (!on && registered.length > 0) {
-      await browser.scripting.unregisterContentScripts({ ids: [AUTO_PIP] });
+    const ids = AUTO_PIP_SCRIPTS.map((script) => script.id);
+    const registered = await browser.scripting.getRegisteredContentScripts({ ids });
+    // Register afresh, so an older definition never lingers.
+    if (registered.length > 0) {
+      await browser.scripting.unregisterContentScripts({ ids: registered.map((s) => s.id) });
     }
+    if (on) await browser.scripting.registerContentScripts(AUTO_PIP_SCRIPTS);
   }
 
   browser.runtime.onInstalled.addListener(async () => {

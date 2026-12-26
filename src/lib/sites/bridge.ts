@@ -22,8 +22,20 @@ export function sendBridge(doc: Document, command: BridgeCommand): void {
   doc.dispatchEvent(new CustomEvent(BRIDGE_EVENT, { detail: JSON.stringify(command) }));
 }
 
-export function readTracks(doc: Document): CaptionTracks | undefined {
+// One controls update asks several times; the player is only read once.
+const PROBE_EVERY = 200;
+const probed = new WeakMap<Document, number>();
+
+/** Asks the bridge to publish the player's current state. */
+export function probe(doc: Document): void {
+  const now = Date.now();
+  if (now - (probed.get(doc) ?? 0) < PROBE_EVERY) return;
+  probed.set(doc, now);
   sendBridge(doc, { type: "probe" });
+}
+
+export function readTracks(doc: Document): CaptionTracks | undefined {
+  probe(doc);
   try {
     const tracks = JSON.parse(doc.documentElement.getAttribute(TRACKS_ATTRIBUTE) ?? "") as CaptionTracks;
     return tracks.list.length ? tracks : undefined;
@@ -54,8 +66,10 @@ export function serveBridge<P>(
   function publish(player: P | undefined): void {
     const root = document.documentElement;
     const { captionsOn, tracks } = player ? state(player) : ({} as PlayerState);
-    const set = (name: string, value: string | undefined) =>
-      value === undefined ? root.removeAttribute(name) : root.setAttribute(name, value);
+    const set = (name: string, value: string | undefined) => {
+      if (value === undefined) root.removeAttribute(name);
+      else if (root.getAttribute(name) !== value) root.setAttribute(name, value);
+    };
     set(READY_ATTRIBUTE, player ? "" : undefined);
     set(CAPTIONS_ATTRIBUTE, captionsOn === undefined ? undefined : captionsOn ? "on" : "off");
     set(TRACKS_ATTRIBUTE, tracks && JSON.stringify(tracks));

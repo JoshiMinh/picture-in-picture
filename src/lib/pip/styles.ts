@@ -6,7 +6,8 @@ export const styles = `
   body:not(.active) { cursor:none; }
   /* cover: no black bars while the frame is dragged; the window then takes the
      video's shape, which brings the cropped edges back. */
-  video { position:absolute; inset:0; width:100% !important; height:100% !important;
+  /* !important throughout: players keep writing inline styles on their video. */
+  video { position:absolute !important; inset:0 !important; width:100% !important; height:100% !important;
     margin:0 !important; transform:none !important; object-fit:cover !important; }
 
   .captions { position:absolute; bottom:6%; left:4%; right:4%; text-align:center; z-index:3;

@@ -78,6 +78,8 @@ function aspectRatio(video: HTMLVideoElement): number {
  * same area. Nothing when the window already has that shape.
  */
 function fittedSize(pip: Window, video: HTMLVideoElement) {
+  // Between two videos the shape is unknown; keep the window still.
+  if (!video.videoWidth || !video.videoHeight) return;
   const { innerWidth, innerHeight, outerWidth, outerHeight } = pip;
   const ratio = aspectRatio(video);
   const width = Math.round(Math.sqrt(innerWidth * innerHeight * ratio));
@@ -195,9 +197,21 @@ function mount(pip: Window, site: SiteAdapter, video: HTMLVideoElement, auto: bo
     captions.render(caption, prefs);
   }
 
+  // Players change their page constantly; only the subtitle layer matters here.
+  const inLayer = (node: Node) =>
+    !!(node.nodeType === 1 ? (node as Element) : node.parentElement)?.closest(site.captionLayer);
+  const addsLayer = (node: Node) =>
+    node.nodeType === 1 &&
+    ((node as Element).matches(site.captionLayer) ||
+      !!(node as Element).querySelector(site.captionLayer));
+
   // Mutation callbacks are not throttled in hidden tabs, unlike page timers.
-  const observer = new MutationObserver(() => {
+  const observer = new MutationObserver((records) => {
     if (queued) return;
+    const relevant = records.some(
+      (record) => inLayer(record.target) || Array.from(record.addedNodes).some(addsLayer),
+    );
+    if (!relevant) return;
     queued = true;
     queueMicrotask(renderCaptions);
   });
@@ -208,7 +222,9 @@ function mount(pip: Window, site: SiteAdapter, video: HTMLVideoElement, auto: bo
     const connected = borrowed.placeholder.isConnected;
     const stale = !connected || current.readyState === 0 || current.ended;
     const replacement = stale ? site.findVideo(document) : undefined;
-    if (replacement && replacement !== current) {
+    // While our video is still on the page, only a playing one may take over:
+    // a paused one is likely a preview, not the next episode.
+    if (replacement && replacement !== current && (!connected || !replacement.paused)) {
       borrowed.giveBack();
       borrowed = borrow(replacement, doc.body);
       controls.bind(replacement);

@@ -20,7 +20,9 @@ beforeEach(() => {
   pip = new HappyWindow() as unknown as Window;
   (window as any).documentPictureInPicture = { requestWindow: async () => pip };
   document.body.innerHTML = `<div id="player"></div>
-    <div class="caption-window"><span class="ytp-caption-segment">First line</span></div>`;
+    <div class="ytp-caption-window-container">
+      <div class="caption-window"><span class="ytp-caption-segment">First line</span></div>
+    </div>`;
 });
 
 afterEach(() => closeCaptionedPip());
@@ -112,6 +114,34 @@ test("opens at the video's ratio and asks to reshape after a resize", async () =
       expect.objectContaining({ type: "pip-move", width: 853 + 16, height: 480 + 40 }),
     ),
   );
+});
+
+test("reads subtitles only when the subtitle layer changes", async () => {
+  await openCaptionedPip(youtube, mountVideo());
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  const read = vi.spyOn(youtube, "readCaption");
+  document.body.append(document.createElement("div"));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(read).not.toHaveBeenCalled();
+  read.mockRestore();
+});
+
+test("does not swap to a paused video while its own one loads", async () => {
+  const video = mountVideo();
+  await openCaptionedPip(youtube, video);
+  Object.defineProperty(video, "readyState", { value: 0, configurable: true });
+  document.body.append(fakeVideo(document, { paused: true }));
+  await new Promise((resolve) => setTimeout(resolve, 700));
+  expect(video.ownerDocument).toBe(pip.document);
+});
+
+test("a click on the picture plays or pauses", async () => {
+  const video = mountVideo();
+  const pause = vi.fn();
+  video.pause = pause;
+  await openCaptionedPip(youtube, video);
+  video.dispatchEvent(new (pip as any).MouseEvent("click", { bubbles: true }));
+  expect(pause).toHaveBeenCalledTimes(1);
 });
 
 test("formats times", () => {

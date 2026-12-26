@@ -1,11 +1,15 @@
 import { browser } from "wxt/browser";
-import { loadPrefs, savePrefs } from "../../lib/pip/prefs";
+import { loadPrefs, savePrefs, type CaptionPrefs } from "../../lib/pip/prefs";
 import { CAPTION_ROWS } from "../../lib/pip/settings";
 
 const SKIPS = [5, 10, 15, 30];
 
 function fill(select: HTMLSelectElement, values: readonly (string | number)[], names: readonly string[]) {
   values.forEach((value, i) => select.add(new Option(names[i], String(value))));
+}
+
+async function save(change: Partial<CaptionPrefs>): Promise<void> {
+  savePrefs({ ...(await loadPrefs()), ...change });
 }
 
 async function main(): Promise<void> {
@@ -20,8 +24,7 @@ async function main(): Promise<void> {
   fill(skip, SKIPS, SKIPS.map((seconds) => `${seconds} seconds`));
   skip.value = String(prefs.skip);
   skip.addEventListener("change", () => {
-    prefs.skip = Number(skip.value);
-    savePrefs(prefs);
+    save({ skip: Number(skip.value) });
   });
 
   for (const row of CAPTION_ROWS) {
@@ -31,8 +34,7 @@ async function main(): Promise<void> {
     select.value = String(prefs[row.key]);
     select.addEventListener("change", () => {
       const choices: readonly (string | number)[] = row.choices;
-      Object.assign(prefs, { [row.key]: choices.find((c) => String(c) === select.value) });
-      savePrefs(prefs);
+      save({ [row.key]: choices.find((c) => String(c) === select.value) });
     });
     label.append(row.label, select);
     document.getElementById("captions")!.append(label);
