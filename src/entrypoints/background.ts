@@ -111,7 +111,7 @@ export default defineBackground(() => {
     const target = await dragging.window;
     if (target?.id == null) return;
     // Passing the starting size stops it from creeping while moving.
-    const { width, height } = target;
+    const { width = target.width, height = target.height } = message;
     await browser.windows.update(target.id, { left: message.left, top: message.top, width, height });
   }
 

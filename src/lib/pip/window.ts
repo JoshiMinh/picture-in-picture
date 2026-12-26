@@ -2,13 +2,15 @@ import { browser } from "wxt/browser";
 import type { SiteAdapter } from "../sites/types";
 import { createCaptions } from "./captions";
 import { createControls } from "./controls";
-import { enableDrag } from "./drag";
+import { enableDrag, type MoveMessage } from "./drag";
 import { createLineTracker } from "./lines";
 import { showNotice } from "./notice";
 import { defaultPrefs, loadPrefs, readPrefs, savePrefs } from "./prefs";
 import { styles } from "./styles";
 
 const TICK = 500;
+// How long resizing must pause before the window takes the video's shape.
+const SETTLE = 250;
 // How long the site may take to mount a replacement player before we give up.
 const LOST_GRACE = 5000;
 
@@ -72,20 +74,56 @@ function aspectRatio(video: HTMLVideoElement): number {
 }
 
 /**
- * Reshapes the window to the video, keeping about the same area. Chrome cannot
- * lock the ratio and only allows resizing during a click or key press.
+ * The window size, frame included, that matches the video and keeps about the
+ * same area. Nothing when the window already has that shape.
  */
-function fitToVideo(pip: Window, video: HTMLVideoElement): void {
+function fittedSize(pip: Window, video: HTMLVideoElement) {
   const { innerWidth, innerHeight, outerWidth, outerHeight } = pip;
   const ratio = aspectRatio(video);
   const width = Math.round(Math.sqrt(innerWidth * innerHeight * ratio));
   const height = Math.round(width / ratio);
-  if (Math.abs(width - innerWidth) <= 2 && Math.abs(height - innerHeight) <= 2) return;
-  try {
-    pip.resizeTo(width + outerWidth - innerWidth, height + outerHeight - innerHeight);
-  } catch {
-    // No user activation left; the next click will do it.
+  if (Math.abs(width - innerWidth) <= 4 && Math.abs(height - innerHeight) <= 4) return;
+  return { width: width + outerWidth - innerWidth, height: height + outerHeight - innerHeight };
+}
+
+/**
+ * Reshapes the window once resizing pauses. The page may only call resizeTo()
+ * during a click, so the background script does it.
+ */
+function keepShape(pip: Window, getVideo: () => HTMLVideoElement): void {
+  let timer: number | undefined;
+  let asked = "";
+  function fit(): void {
+    const size = fittedSize(pip, getVideo());
+    // Ask once per shape: Chrome may refuse sizes near the screen's limits.
+    const shape = `${pip.innerWidth}x${pip.innerHeight}:${aspectRatio(getVideo())}`;
+    if (!size || shape === asked) return;
+    asked = shape;
+    const from = {
+      left: pip.screenX,
+      top: pip.screenY,
+      width: pip.outerWidth,
+      height: pip.outerHeight,
+    };
+    const message: MoveMessage = {
+      type: "pip-move",
+      drag: Date.now(),
+      from,
+      left: from.left,
+      top: from.top,
+      ...size,
+    };
+    browser.runtime.sendMessage(message)?.catch(() => {});
   }
+  function later(): void {
+    pip.clearTimeout(timer);
+    timer = pip.setTimeout(fit, SETTLE);
+  }
+  pip.addEventListener("resize", later);
+  // A new episode or an ad can have another ratio. Video events do not bubble.
+  pip.document.addEventListener("resize", later, true);
+  pip.document.addEventListener("loadedmetadata", later, true);
+  later();
 }
 
 /** Moves the video into the PiP window and returns how to put it back. */
@@ -224,9 +262,7 @@ function mount(pip: Window, site: SiteAdapter, video: HTMLVideoElement, auto: bo
   hideOnPage.textContent = `${site.captionLayer} { opacity: 0 !important; }`;
   document.documentElement.append(hideOnPage);
   globalThis.__pipClose = close;
-  const fit = () => fitToVideo(pip, borrowed.video);
-  doc.addEventListener("pointerup", fit);
-  doc.addEventListener("keydown", fit);
+  keepShape(pip, () => borrowed.video);
   enableDrag(pip);
   pip.addEventListener("pagehide", restore, { once: true });
   window.addEventListener("pagehide", close);

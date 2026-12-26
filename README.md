@@ -43,8 +43,8 @@ Click the toolbar button or press `Alt+P`. Do it again to close the window.
 ## Limits
 
 - Chrome always shows the site address above the window.
-- While you resize, the picture is cropped to fill the window. Click inside to
-  restore the video's shape.
+- While you resize, the picture is cropped to fill the window. The window takes
+  the video's shape when you pause.
 - Netflix image-based subtitles cannot be shown.
 - Seeking, language and episode controls use undocumented site APIs and may
   stop working.

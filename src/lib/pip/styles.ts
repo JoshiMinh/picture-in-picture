@@ -4,8 +4,8 @@ export const styles = `
   body { color:#fff; font:13px/1.3 system-ui, sans-serif; user-select:none; }
   [hidden] { display:none !important; }
   body:not(.active) { cursor:none; }
-  /* cover: no black bars while the frame is dragged; the next click reshapes
-     the window to the video, which brings the cropped edges back. */
+  /* cover: no black bars while the frame is dragged; the window then takes the
+     video's shape, which brings the cropped edges back. */
   video { position:absolute; inset:0; width:100% !important; height:100% !important;
     margin:0 !important; transform:none !important; object-fit:cover !important; }
 

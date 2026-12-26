@@ -5,8 +5,12 @@ import { closeCaptionedPip, openCaptionedPip } from "../src/lib/pip/window";
 import { youtube } from "../src/lib/sites/youtube";
 import { fakeLayout, fakeVideo } from "./helpers";
 
+const { sent } = vi.hoisted(() => ({ sent: vi.fn(async (_message: unknown) => true) }));
 vi.mock("wxt/browser", () => ({
-  browser: { storage: { local: { get: async () => ({}), set: async () => {} } } },
+  browser: {
+    runtime: { sendMessage: sent },
+    storage: { local: { get: async () => ({}), set: async () => {} } },
+  },
 }));
 
 let pip: Window;
@@ -87,7 +91,7 @@ test("leaves the video in place when the request is blocked", async () => {
   expect(document.getElementById("__extension_pip_notice")).not.toBeNull();
 });
 
-test("opens at the video's ratio and snaps back to it on click", async () => {
+test("opens at the video's ratio and asks to reshape after a resize", async () => {
   const request = vi.fn(async (_options: object) => pip);
   (window as any).documentPictureInPicture.requestWindow = request;
   await openCaptionedPip(youtube, mountVideo());
@@ -97,14 +101,17 @@ test("opens at the video's ratio and snaps back to it on click", async () => {
     preferInitialWindowPlacement: true,
   });
 
-  const resizeTo = vi.fn();
   const sizes = { innerWidth: 640, innerHeight: 640, outerWidth: 656, outerHeight: 680 };
-  for (const [key, value] of Object.entries({ ...sizes, resizeTo })) {
+  for (const [key, value] of Object.entries(sizes)) {
     Object.defineProperty(pip, key, { value, configurable: true });
   }
-  pip.document.body.dispatchEvent(new (pip as any).Event("pointerup", { bubbles: true }));
+  pip.dispatchEvent(new (pip as any).Event("resize"));
   // Same area at 16:9, plus the window frame.
-  expect(resizeTo).toHaveBeenCalledWith(853 + 16, 480 + 40);
+  await vi.waitFor(() =>
+    expect(sent).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "pip-move", width: 853 + 16, height: 480 + 40 }),
+    ),
+  );
 });
 
 test("formats times", () => {

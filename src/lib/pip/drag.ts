@@ -18,6 +18,9 @@ export interface MoveMessage {
   from: Bounds;
   left: number;
   top: number;
+  /** Set to resize; otherwise the size is left as it is. */
+  width?: number;
+  height?: number;
 }
 
 type Candidate = Partial<Bounds> & { id?: number; alwaysOnTop?: boolean };
