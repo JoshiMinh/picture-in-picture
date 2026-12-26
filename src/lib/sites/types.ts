@@ -1,7 +1,12 @@
 export interface SiteAction {
-  id: "skip" | "next";
+  id: "skip";
   label: string;
   run(): void;
+}
+
+export interface CaptionTracks {
+  current?: string;
+  list: { id: string; label: string }[];
 }
 
 export interface PlayerControls {
@@ -22,5 +27,11 @@ export interface SiteAdapter extends PlayerControls {
   /** `undefined` when the player does not tell us. */
   captionsOn(doc: Document): boolean | undefined;
   enableCaptions(doc: Document): void;
+  /** Subtitle languages, if the player can list them. */
+  tracks(doc: Document): CaptionTracks | undefined;
+  setTrack(doc: Document, id: string): void;
+  next(doc: Document, video: HTMLVideoElement): void;
+  /** Previous video or episode; restarts this one when there is none. */
+  previous(doc: Document, video: HTMLVideoElement): void;
   actions(doc: Document): SiteAction[];
 }

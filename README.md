@@ -30,13 +30,13 @@ Click the toolbar button or press `Alt+P`. Do it again to close the window.
 | Volume, mute | Up, Down, `M` |
 | Subtitles | `C` |
 | Replay the last line | `R` |
+| Previous or next video or episode | On-screen buttons |
 | Slower, faster | `<`, `>` |
 
-- The settings button sets speed and subtitle size, background, color and
-  position.
-- Choose the subtitle language in the site's player.
-- Automatic picture-in-picture on tab switch can be turned off by
-  right-clicking the toolbar button.
+- The settings button in the window sets the subtitle language, speed and
+  subtitle style.
+- Right-click the toolbar button and choose Settings for automatic
+  picture-in-picture, skip length and subtitle defaults.
 - Other sites get Chrome's standard picture-in-picture.
 
 ## Limits
@@ -45,7 +45,8 @@ Click the toolbar button or press `Alt+P`. Do it again to close the window.
 - While you resize, the picture is cropped to fill the window. Click inside to
   restore the video's shape.
 - Netflix image-based subtitles cannot be shown.
-- Netflix seeking uses an undocumented API and may stop working.
+- Seeking, language and episode controls use undocumented site APIs and may
+  stop working.
 - Site redesigns can break subtitle detection.
 - DRM is not bypassed.
 
@@ -59,7 +60,7 @@ pnpm test
 
 | Path | Contents |
 |---|---|
-| `src/entrypoints/` | Background, injected scripts, Netflix bridge |
+| `src/entrypoints/` | Background, injected scripts, page bridges, settings |
 | `src/lib/sites/` | One adapter per site |
 | `src/lib/pip/` | Window, captions, controls |
 

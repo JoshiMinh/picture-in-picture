@@ -1,6 +1,6 @@
 import { findVisibleVideo } from "../video";
+import { CAPTIONS_ATTRIBUTE, readTracks, READY_ATTRIBUTE, sendBridge } from "./bridge";
 import { html5Controls, isVisible, pageButton } from "./generic";
-import { CAPTIONS_ATTRIBUTE, READY_ATTRIBUTE, sendNetflix } from "./netflix-protocol";
 import type { SiteAction, SiteAdapter } from "./types";
 
 function lineText(node: Node): string {
@@ -10,7 +10,7 @@ function lineText(node: Node): string {
 }
 
 function bridgeReady(doc: Document): boolean {
-  sendNetflix(doc, { type: "probe" });
+  sendBridge(doc, { type: "probe" });
   return doc.documentElement.hasAttribute(READY_ATTRIBUTE);
 }
 
@@ -38,21 +38,33 @@ export const netflix: SiteAdapter = {
   },
 
   enableCaptions(doc) {
-    sendNetflix(doc, { type: "enableCaptions", language: navigator.language });
+    sendBridge(doc, { type: "enableCaptions", language: navigator.language });
+  },
+
+  tracks: readTracks,
+  setTrack(doc, id) {
+    sendBridge(doc, { type: "setTrack", id });
+  },
+
+  next(doc) {
+    sendBridge(doc, { type: "next" });
+  },
+  previous(doc) {
+    sendBridge(doc, { type: "previous" });
   },
 
   // Setting video.currentTime crashes the Netflix player, so seeking is only
   // offered when the player API is there.
   canSeek: bridgeReady,
   seek(_video, seconds) {
-    sendNetflix(document, { type: "seek", seconds: Math.max(seconds, 0) });
+    sendBridge(document, { type: "seek", seconds: Math.max(seconds, 0) });
   },
   play(video) {
-    if (bridgeReady(document)) sendNetflix(document, { type: "play" });
+    if (bridgeReady(document)) sendBridge(document, { type: "play" });
     else html5Controls.play(video);
   },
   pause(video) {
-    if (bridgeReady(document)) sendNetflix(document, { type: "pause" });
+    if (bridgeReady(document)) sendBridge(document, { type: "pause" });
     else html5Controls.pause(video);
   },
 
@@ -63,12 +75,6 @@ export const netflix: SiteAdapter = {
         '[data-uia="player-skip-intro"], [data-uia="player-skip-recap"]',
         "skip",
         "Skip intro",
-      ),
-      pageButton(
-        doc,
-        '[data-uia^="next-episode-seamless-button"], [data-uia="control-next"]',
-        "next",
-        "Next episode",
       ),
     ].filter((action): action is SiteAction => !!action);
   },

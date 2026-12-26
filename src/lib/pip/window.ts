@@ -1,9 +1,10 @@
+import { browser } from "wxt/browser";
 import type { SiteAdapter } from "../sites/types";
 import { createCaptions } from "./captions";
 import { createControls } from "./controls";
 import { createLineTracker } from "./lines";
 import { showNotice } from "./notice";
-import { defaultPrefs, loadPrefs, savePrefs } from "./prefs";
+import { defaultPrefs, loadPrefs, readPrefs, savePrefs } from "./prefs";
 import { styles } from "./styles";
 
 const TICK = 500;
@@ -130,6 +131,7 @@ function mount(pip: Window, site: SiteAdapter, video: HTMLVideoElement, auto: bo
   let lostSince: number | undefined;
   let closed = false;
   let queued = false;
+  let onStorage: Parameters<typeof browser.storage.onChanged.addListener>[0] | undefined;
 
   const captions = createCaptions(doc);
   const lines = createLineTracker();
@@ -194,6 +196,7 @@ function mount(pip: Window, site: SiteAdapter, video: HTMLVideoElement, auto: bo
     if (closed) return;
     closed = true;
     observer.disconnect();
+    if (onStorage) browser.storage.onChanged?.removeListener(onStorage);
     pip.clearInterval(timer);
     controls.destroy();
     window.removeEventListener("pagehide", close);
@@ -230,6 +233,14 @@ function mount(pip: Window, site: SiteAdapter, video: HTMLVideoElement, auto: bo
   // The PiP window is visible, so its timers run at full speed.
   const timer = pip.setInterval(tick, TICK);
   tick();
+
+  // Changes made in the settings window apply to an open PiP window.
+  onStorage = (changes) => {
+    if (!changes.captionPrefs) return;
+    Object.assign(prefs, readPrefs(changes.captionPrefs.newValue));
+    tick();
+  };
+  browser.storage.onChanged?.addListener(onStorage);
 
   loadPrefs().then((saved) => {
     if (closed) return;

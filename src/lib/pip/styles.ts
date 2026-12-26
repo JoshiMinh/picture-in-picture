@@ -36,7 +36,7 @@ export const styles = `
   svg { width:20px; height:20px; fill:currentColor; }
 
   .center { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
-    display:flex; align-items:center; gap:clamp(8px, 6vw, 40px); }
+    display:flex; align-items:center; gap:clamp(4px, 3.5vw, 28px); }
   .center button { width:40px; height:40px; background:rgba(0,0,0,.35); }
   .center button:hover { background:rgba(0,0,0,.6); }
   .center .primary { width:56px; height:56px; }
@@ -66,11 +66,13 @@ export const styles = `
   .sound:hover .volume, .sound:focus-within .volume { width:64px; opacity:1; margin:0 4px; }
 
   .panel { position:absolute; top:0; right:0; bottom:0; z-index:4; box-sizing:border-box;
-    width:min(230px, 75%); padding:8px; overflow-y:auto; background:rgba(23,23,23,.96);
-    display:flex; flex-direction:column; justify-content:center; gap:2px; }
+    width:min(230px, 75%); padding:8px; overflow-y:auto; background:rgba(23,23,23,.96); color-scheme:dark;
+    display:flex; flex-direction:column; }
   .panel button { width:100%; height:auto; min-height:28px; flex:none; justify-content:space-between;
     gap:8px; padding:4px 8px; border-radius:6px; }
   .panel .value { color:#b5b5b5; }
+  .panel > div { display:flex; flex-direction:column; gap:2px; margin:auto 0; }
+  .panel button[aria-current=true] { background:rgba(255,255,255,.14); }
 
   .flash { position:absolute; top:18%; left:50%; transform:translateX(-50%); z-index:5; padding:5px 12px;
     border-radius:999px; background:rgba(20,20,20,.85); white-space:nowrap; pointer-events:none; }
@@ -88,5 +90,5 @@ export const styles = `
   @media (max-height:250px) { body.active .captions[data-position=bottom] { top:6px; bottom:auto; }
     body.active:has(.chip:not([hidden])) .captions { right:100px; } }
   @media (max-height:170px) { .center { top:45%; gap:8px; } .center .primary { width:40px; height:40px; }
-    .scrubber { display:none; } .panel { justify-content:flex-start; } }
+    .scrubber { display:none; } }
 `;

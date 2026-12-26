@@ -4,7 +4,6 @@ import type { LineTracker } from "./lines";
 import type { CaptionPrefs } from "./prefs";
 import { createSettings, SPEEDS } from "./settings";
 
-const SKIP = 10;
 const HIDE_AFTER = 2500;
 const FLASH_FOR = 700;
 const VIDEO_EVENTS = [
@@ -160,10 +159,12 @@ export function createControls(options: ControlsOptions) {
   const shade = el("div", "shade");
   const overlay = el("div", "overlay");
   const center = el("div", "center");
-  const back = makeButton("back", `Back ${SKIP} seconds (J)`, () => skip(-SKIP));
+  const previous = makeButton("previous", "Previous", () => site.previous(page, getVideo()));
+  const back = makeButton("back", "Back", () => skip(-prefs.skip));
   const play = makeButton("play", "Play (K)", togglePlay, "primary");
-  const forward = makeButton("forward", `Forward ${SKIP} seconds (L)`, () => skip(SKIP));
-  center.append(back, play, forward);
+  const forward = makeButton("forward", "Forward", () => skip(prefs.skip));
+  const next = makeButton("next", "Next", () => site.next(page, getVideo()));
+  center.append(previous, back, play, forward, next);
 
   const bar = el("div", "bar");
   const scrubber = el("div", "scrubber");
@@ -181,8 +182,7 @@ export function createControls(options: ControlsOptions) {
   const replay = makeButton("replay", "Replay line (R)", replayLine);
   const captions = makeButton("captions", "Subtitles (C)", toggleCaptions);
   const gear = makeButton("settings", "Settings", () => setPanel(settings.element.hidden));
-  const next = makeButton("next", "Next", () => runAction("next"));
-  row.append(sound, time, el("span", "spacer"), replay, captions, gear, next);
+  row.append(sound, time, el("span", "spacer"), replay, captions, gear);
   bar.append(scrubber, row);
   overlay.append(center, bar);
 
@@ -191,6 +191,12 @@ export function createControls(options: ControlsOptions) {
     prefs,
     getSpeed: () => getVideo().playbackRate,
     setSpeed,
+    getTracks: () => site.tracks(page),
+    setTrack(id) {
+      site.setTrack(page, id);
+      prefs.show = true;
+      lines.clear();
+    },
     onPrefsChange() {
       onPrefsChange();
       update();
@@ -199,6 +205,7 @@ export function createControls(options: ControlsOptions) {
   function setPanel(open: boolean): void {
     settings.element.hidden = !open;
     gear.setAttribute("aria-expanded", String(open));
+    settings.reset();
     if (open) settings.update();
   }
   gear.setAttribute("aria-expanded", "false");
@@ -209,12 +216,8 @@ export function createControls(options: ControlsOptions) {
   const chip = el("button", "chip");
   chip.type = "button";
   chip.hidden = true;
-  chip.addEventListener("click", () => runAction("skip"));
-
   // Page buttons come and go, so look them up again at click time.
-  function runAction(id: "skip" | "next"): void {
-    site.actions(page).find((action) => action.id === id)?.run();
-  }
+  chip.addEventListener("click", () => site.actions(page)[0]?.run());
 
   let seeking = false;
   seek.addEventListener("input", () => {
@@ -260,13 +263,12 @@ export function createControls(options: ControlsOptions) {
     captions.setAttribute("aria-pressed", String(prefs.show && site.captionsOn(page) !== false));
     if (!settings.element.hidden) settings.update();
 
-    const actions = site.actions(page);
-    const skipAction = actions.find((action) => action.id === "skip");
+    setIcon(back, "back", `Back ${prefs.skip} seconds (J)`);
+    setIcon(forward, "forward", `Forward ${prefs.skip} seconds (L)`);
+
+    const [skipAction] = site.actions(page);
     chip.hidden = !skipAction;
     chip.textContent = skipAction?.label ?? "";
-    const nextAction = actions.find((action) => action.id === "next");
-    next.hidden = !nextAction;
-    if (nextAction) setIcon(next, "next", nextAction.label);
   }
 
   let hideTimer: number | undefined;
@@ -296,8 +298,8 @@ export function createControls(options: ControlsOptions) {
   const keys: Record<string, () => void> = {
     " ": togglePlay,
     k: togglePlay,
-    j: () => skip(-SKIP),
-    l: () => skip(SKIP),
+    j: () => skip(-prefs.skip),
+    l: () => skip(prefs.skip),
     r: replayLine,
     arrowleft: () => skip(-5),
     arrowright: () => skip(5),

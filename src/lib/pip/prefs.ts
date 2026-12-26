@@ -7,6 +7,8 @@ export interface CaptionPrefs {
   background: number;
   color: "white" | "yellow";
   position: "bottom" | "top";
+  /** Seconds for the back and forward buttons. */
+  skip: number;
 }
 
 export const defaultPrefs: CaptionPrefs = {
@@ -15,6 +17,7 @@ export const defaultPrefs: CaptionPrefs = {
   background: 0.75,
   color: "white",
   position: "bottom",
+  skip: 10,
 };
 
 export function readPrefs(saved: unknown): CaptionPrefs {

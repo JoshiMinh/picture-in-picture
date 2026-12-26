@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { getSite } from "../src/lib/sites";
 import { netflix } from "../src/lib/sites/netflix";
-import { NETFLIX_EVENT, READY_ATTRIBUTE } from "../src/lib/sites/netflix-protocol";
+import { BRIDGE_EVENT, READY_ATTRIBUTE, TRACKS_ATTRIBUTE } from "../src/lib/sites/bridge";
 import { youtube } from "../src/lib/sites/youtube";
 import { findVisibleVideo } from "../src/lib/video";
 import { fakeLayout, fakeVideo } from "./helpers";
@@ -50,10 +50,10 @@ test("never seeks Netflix through the video element", () => {
   const video = fakeVideo(document, { currentTime: 5 });
   const commands: unknown[] = [];
   const listener = (event: Event) => commands.push(JSON.parse((event as CustomEvent).detail));
-  document.addEventListener(NETFLIX_EVENT, listener);
+  document.addEventListener(BRIDGE_EVENT, listener);
   expect(netflix.canSeek(document)).toBe(false);
   netflix.seek(video, -3);
-  document.removeEventListener(NETFLIX_EVENT, listener);
+  document.removeEventListener(BRIDGE_EVENT, listener);
   expect(video.currentTime).toBe(5);
   expect(commands).toContainEqual({ type: "seek", seconds: 0 });
 });
@@ -64,4 +64,18 @@ test("prefers a playing visible video", () => {
   const unloaded = fakeVideo(document, { readyState: 0 });
   document.body.append(paused, unloaded, playing);
   expect(findVisibleVideo(document)).toBe(playing);
+});
+
+test("lists subtitle tracks published by the bridge", () => {
+  const tracks = { current: "en", list: [{ id: "en", label: "English" }] };
+  document.documentElement.setAttribute(TRACKS_ATTRIBUTE, JSON.stringify(tracks));
+  expect(netflix.tracks(document)).toEqual(tracks);
+  document.documentElement.removeAttribute(TRACKS_ATTRIBUTE);
+  expect(netflix.tracks(document)).toBeUndefined();
+});
+
+test("restarts the video when YouTube has no previous one", () => {
+  const video = fakeVideo(document, { currentTime: 30 });
+  youtube.previous(document, video);
+  expect(video.currentTime).toBe(0);
 });

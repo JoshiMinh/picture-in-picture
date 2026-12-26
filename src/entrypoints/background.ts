@@ -5,6 +5,7 @@ import { defineBackground } from "wxt/utils/define-background";
 import { getSite } from "../lib/sites";
 
 const AUTO_PIP = "autoPip";
+const SETTINGS = "settings";
 
 export default defineBackground(() => {
   browser.action.onClicked.addListener((tab) => {
@@ -15,7 +16,8 @@ export default defineBackground(() => {
       hostname = new URL(tab.url ?? "").hostname;
     } catch {}
     // Not awaited: waiting would use up the click's user activation.
-    if (getSite(hostname)?.id === "netflix") injectNetflixBridge(tabId);
+    const site = getSite(hostname);
+    if (site) injectBridge(tabId, site.id);
     browser.scripting
       .executeScript({
         // Captioned PiP needs the top frame; native PiP may live in an iframe.
@@ -28,9 +30,9 @@ export default defineBackground(() => {
       });
   });
 
-  function injectNetflixBridge(tabId: number): void {
+  function injectBridge(tabId: number, site: "youtube" | "netflix"): void {
     browser.scripting
-      .executeScript({ target: { tabId }, files: ["/content-scripts/netflix-bridge.js"], world: "MAIN" })
+      .executeScript({ target: { tabId }, files: [`/content-scripts/${site}-bridge.js`], world: "MAIN" })
       .catch(() => {});
   }
 
@@ -41,7 +43,8 @@ export default defineBackground(() => {
     });
     for (const { id, url } of tabs) {
       if (id == null || !url) continue;
-      if (getSite(new URL(url).hostname)?.id === "netflix") injectNetflixBridge(id);
+      const site = getSite(new URL(url).hostname);
+      if (site) injectBridge(id, site.id);
       if (autoPip) {
         browser.scripting
           .executeScript({ target: { tabId: id }, files: ["/content-scripts/auto-pip.js"] })
@@ -83,6 +86,7 @@ export default defineBackground(() => {
       type: "checkbox",
       checked: on,
     });
+    browser.contextMenus.create({ id: SETTINGS, contexts: ["action"], title: "Settings" });
     await applyAutoPip(on);
     await prepareOpenTabs(on);
   });
@@ -93,9 +97,19 @@ export default defineBackground(() => {
     await applyAutoPip(await isAutoPipOn());
   });
 
-  browser.contextMenus.onClicked.addListener(async ({ checked }) => {
-    const on = !!checked;
-    await browser.storage.local.set({ autoPip: on });
+  // A separate window, not a toolbar popup: the toolbar click must stay PiP.
+  browser.contextMenus.onClicked.addListener(({ menuItemId, checked }) => {
+    if (menuItemId === SETTINGS) {
+      browser.windows.create({ url: "/settings.html", type: "popup", width: 340, height: 480 });
+    } else {
+      browser.storage.local.set({ autoPip: !!checked });
+    }
+  });
+
+  browser.storage.onChanged.addListener(async (changes) => {
+    if (!changes.autoPip) return;
+    const on = !!changes.autoPip.newValue;
+    await browser.contextMenus.update(AUTO_PIP, { checked: on }).catch(() => {});
     await applyAutoPip(on);
   });
 });
