@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 280" width="440" height="280">
   <!-- Chrome Web Store small promo tile: the logo, no text. -->
   <rect width="440" height="280" fill="#404040"/>
-  <rect x="110" y="30" width="220" height="220" rx="48" fill="#ffffff"/>
-  <rect x="141" y="78" width="158" height="124" rx="21" fill="none" stroke="#000000" stroke-width="14"/>
-  <path d="M175 168h90" stroke="#000000" stroke-width="14" stroke-linecap="round"/>
+  <rect x="75" y="36" width="290" height="208" rx="50" fill="#ffffff"/>
+  <rect x="113" y="70" width="214" height="140" rx="25" fill="none" stroke="#000000" stroke-width="18"/>
+  <path d="M163 170h114" stroke="#000000" stroke-width="18" stroke-linecap="round"/>
 </svg>
