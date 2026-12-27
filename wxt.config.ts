@@ -14,7 +14,7 @@ export default defineConfig({
   manifest: ({ browser }) => ({
     name: "Picture-in-Picture Refined",
     // Releases take their version from the Git tag.
-    version: process.env.RELEASE_VERSION ?? "1.2",
+    version: process.env.RELEASE_VERSION ?? "1.3",
     ...(browser === "firefox" && {
       browser_specific_settings: {
         gecko: {

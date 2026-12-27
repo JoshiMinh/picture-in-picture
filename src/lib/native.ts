@@ -1,13 +1,21 @@
 // Copyright 2018 Google LLC
 // SPDX-License-Identifier: Apache-2.0
+import { withCaptions } from "./mirror";
 import { findNativeVideo } from "./video";
 
 const ACTIVE = "__pip__";
 
-async function requestNative(video: HTMLVideoElement): Promise<void> {
-  await video.requestPictureInPicture();
+export async function requestNative(video: HTMLVideoElement): Promise<void> {
+  const shown = await withCaptions(video);
+  try {
+    await shown.requestPictureInPicture();
+  } catch (error) {
+    // A copy that never opened still has to be shut down.
+    if (shown !== video) shown.dispatchEvent(new Event("leavepictureinpicture"));
+    throw error;
+  }
   video.setAttribute(ACTIVE, "true");
-  video.addEventListener("leavepictureinpicture", () => video.removeAttribute(ACTIVE), {
+  shown.addEventListener("leavepictureinpicture", () => video.removeAttribute(ACTIVE), {
     once: true,
   });
   new ResizeObserver(followLargestVideo).observe(video);

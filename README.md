@@ -13,7 +13,8 @@
 - Replay the last subtitle line.
 - Drag the picture to move the window; it keeps the video's shape.
 - Optional automatic picture-in-picture when you switch tabs.
-- Other sites get Chrome's standard picture-in-picture.
+- Other sites get Chrome's standard picture-in-picture, with subtitles copied from
+  common players (JW Player, ArtPlayer, Plyr, Video.js, Shaka, DPlayer, Flowplayer).
 
 ## Install
 

@@ -1,5 +1,6 @@
 import { defineContentScript } from "wxt/utils/define-content-script";
 import { onAutoPip } from "../lib/auto-pip";
+import { requestNative } from "../lib/native";
 import { findNativeVideo } from "../lib/video";
 
 // Loads on every other website, so it stays small.
@@ -9,7 +10,8 @@ export default defineContentScript({
   runAt: "document_start",
   main() {
     onAutoPip(() => {
-      findNativeVideo(document)?.requestPictureInPicture().catch(() => {});
+      const video = findNativeVideo(document);
+      if (video) requestNative(video).catch(() => {});
     });
   },
 });
