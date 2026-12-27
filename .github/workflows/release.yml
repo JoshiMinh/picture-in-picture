@@ -1,0 +1,48 @@
+# Publishing a GitHub release builds the store packages and attaches them to it.
+# The release tag is the version: v1.1 or 1.1 both give version 1.1.
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Take the version from the tag
+        run: |
+          version="${TAG#v}"
+          part='(0|[1-9][0-9]{0,4})'
+          if [[ ! "$version" =~ ^$part(\.$part){0,2}$ ]]; then
+            echo "::error::Tag '$TAG' is not a version such as v1.1 or v1.1.2"
+            exit 1
+          fi
+          # package.json needs all three numbers.
+          full="$version"
+          while [[ ! "$full" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; do full="$full.0"; done
+          echo "RELEASE_VERSION=$version" >> "$GITHUB_ENV"
+          npm pkg set version="$full"
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm compile
+      - run: pnpm test
+      - run: pnpm zip
+      - run: pnpm zip:firefox
+
+      - name: Attach the packages to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" .output/*.zip --clobber

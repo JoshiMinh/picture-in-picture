@@ -17,15 +17,20 @@
 
 ## Install
 
-Requires Chrome 116+, Node 22+ and pnpm.
+Requires Chrome 116+ or Firefox 151+. To build, Node 22+ and pnpm.
 
 ```sh
 pnpm install
 pnpm build
 ```
 
-Open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and
-select `.output/chrome-mv3`.
+In Chrome, open `chrome://extensions`, turn on Developer mode, choose **Load
+unpacked** and select `.output/chrome-mv3`.
+
+For Firefox, run `pnpm zip:firefox`, open `about:debugging`, choose **This
+Firefox**, **Load Temporary Add-on** and select
+`.output/firefox-mv3/manifest.json`. The Firefox build is new and has had less
+testing than Chrome.
 
 ## Use
 
@@ -71,6 +76,7 @@ pnpm dev
 pnpm compile
 pnpm test
 pnpm zip
+pnpm zip:firefox
 ```
 
 | Path | Contents |
@@ -79,6 +85,22 @@ pnpm zip
 | `src/lib/sites/` | One adapter per site |
 | `src/lib/pip/` | Window, captions, controls |
 | `design/` | Icon and store art |
+| `.github/workflows/` | Release packaging |
+
+## Release
+
+Publish a release on GitHub with a tag such as `v1.1`. The workflow takes the
+version from the tag, runs the checks, builds and attaches:
+
+| File | Upload to |
+|---|---|
+| `picture-in-picture-refined-<version>-chrome.zip` | Chrome Web Store |
+| `picture-in-picture-refined-<version>-firefox.zip` | Firefox Add-ons |
+| `picture-in-picture-refined-<version>-sources.zip` | Firefox Add-ons, when asked for source code |
+
+`<version>` in the file name always has three numbers, such as `1.1.0`. Stores
+need each upload to have a higher version than the last. Uploading to the stores
+is done by hand.
 
 ## Chrome Web Store
 
@@ -88,8 +110,8 @@ needs a developer account (one-time fee) with 2-Step Verification.
 
 ### Package
 
-Run `pnpm zip` and upload `.output/picture-in-picture-refined-<version>-chrome.zip`.
-Each new upload needs a higher `version` in `wxt.config.ts`.
+Upload the Chrome zip from the GitHub release, or build it with `pnpm zip` and
+take it from `.output/`.
 
 ### Store listing
 
@@ -127,12 +149,12 @@ YouTube, Google or Netflix.
 | Asset | Size | Required | Status |
 |---|---|---|---|
 | Store icon | 128x128 PNG | Yes | In the package |
-| Screenshots, 1 to 5 | 1280x800 or 640x400 | Yes | To be taken |
+| Screenshots, 1 to 5 | 1280x800 or 640x400 | Yes | `design/screenshot-1.png`, `design/screenshot-2.png` |
 | Small promo tile | 440x280 PNG or JPEG | No, but it helps ranking | `design/promo-440x280.png` |
 | Marquee promo tile | 1400x560 PNG or JPEG | No | Not needed |
 
-Take screenshots with video you have the right to show. Netflix video appears
-black in screen captures.
+The screenshots show the real window controls over an original drawing. Use only
+pictures you have the right to show.
 
 ### Privacy tab
 
@@ -163,6 +185,25 @@ its subtitles and playback controls.
 
 Visibility Public (or Unlisted to share by link only), all regions, free.
 Access to all sites usually means a longer review.
+
+## Firefox Add-ons
+
+Submit at the [developer hub](https://addons.mozilla.org/developers/). Use the
+same name, summary, description, screenshots and privacy text as above.
+
+| Field | Value |
+|---|---|
+| Category | Photos, Music & Videos |
+| License | Apache License 2.0 |
+| Data collection | None (declared in the manifest) |
+| Source code | Upload the sources zip |
+
+Note to reviewers:
+
+```text
+Build with Node 22 and pnpm: pnpm install && pnpm zip:firefox
+The output is in .output/firefox-mv3.
+```
 
 ## License
 
