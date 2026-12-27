@@ -1,6 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { getSite } from "../src/lib/sites";
 import { netflix } from "../src/lib/sites/netflix";
+import { stepShort } from "../src/lib/sites/shorts";
 import { BRIDGE_EVENT, READY_ATTRIBUTE, TRACKS_ATTRIBUTE } from "../src/lib/sites/bridge";
 import { youtube } from "../src/lib/sites/youtube";
 import { findVisibleVideo } from "../src/lib/video";
@@ -72,6 +73,21 @@ test("lists subtitle tracks published by the bridge", () => {
   expect(netflix.tracks(document)).toEqual(tracks);
   document.documentElement.removeAttribute(TRACKS_ATTRIBUTE);
   expect(netflix.tracks(document)).toBeUndefined();
+});
+
+test("loads the neighbouring Short, even without scroll animation", () => {
+  document.body.innerHTML = "<ytd-shorts></ytd-shorts><div id='shorts-player'></div>";
+  const seekTo = vi.fn();
+  Object.assign(document.getElementById("shorts-player")!, { seekTo });
+  const loadVideo = vi.fn();
+  const shorts = { index: 0, shortsProcessedSequence: [1, 2], loadVideo };
+  Object.assign(document.querySelector("ytd-shorts")!, { polymerController: shorts });
+
+  stepShort(document, 1);
+  expect(loadVideo).toHaveBeenCalledWith(1);
+  stepShort(document, -1);
+  expect(seekTo).toHaveBeenCalledWith(0);
+  expect(loadVideo).toHaveBeenCalledTimes(1);
 });
 
 test("restarts the video when YouTube has no previous one", () => {

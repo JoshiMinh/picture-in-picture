@@ -5,6 +5,7 @@ import { createControls } from "./controls";
 import { enableDrag, type MoveMessage } from "./drag";
 import { createLineTracker } from "./lines";
 import { showNotice } from "./notice";
+import { placementSaver, restorePlacement } from "./placement";
 import { defaultPrefs, loadPrefs, readPrefs, savePrefs } from "./prefs";
 import { styles } from "./styles";
 
@@ -172,6 +173,7 @@ function mount(pip: Window, site: SiteAdapter, video: HTMLVideoElement, auto: bo
   let lostSince: number | undefined;
   let closed = false;
   let queued = false;
+  let savePlacement: (() => void) | undefined;
   let onStorage: Parameters<typeof browser.storage.onChanged.addListener>[0] | undefined;
 
   const captions = createCaptions(doc);
@@ -248,11 +250,13 @@ function mount(pip: Window, site: SiteAdapter, video: HTMLVideoElement, auto: bo
     }
     renderCaptions();
     controls.update();
+    savePlacement?.();
   }
 
   function restore(): void {
     if (closed) return;
     closed = true;
+    savePlacement?.();
     observer.disconnect();
     if (onStorage) browser.storage.onChanged?.removeListener(onStorage);
     pip.clearInterval(timer);
@@ -281,7 +285,12 @@ function mount(pip: Window, site: SiteAdapter, video: HTMLVideoElement, auto: bo
   hideOnPage.textContent = `${site.captionLayer} { opacity: 0 !important; }`;
   document.documentElement.append(hideOnPage);
   globalThis.__pipClose = close;
-  keepShape(pip, () => borrowed.video);
+  // Move first, then fit the shape there; saving earlier would lose the old spot.
+  restorePlacement(pip).then(() => {
+    if (closed) return;
+    savePlacement = placementSaver(pip);
+    keepShape(pip, () => borrowed.video);
+  });
   enableDrag(pip);
   pip.addEventListener("pagehide", restore, { once: true });
   window.addEventListener("pagehide", close);

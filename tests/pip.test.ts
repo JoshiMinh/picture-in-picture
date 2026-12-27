@@ -6,11 +6,19 @@ import { TRACKS_ATTRIBUTE } from "../src/lib/sites/bridge";
 import { youtube } from "../src/lib/sites/youtube";
 import { fakeLayout, fakeVideo } from "./helpers";
 
-const { sent } = vi.hoisted(() => ({ sent: vi.fn(async (_message: unknown) => true) }));
+const { sent, stored } = vi.hoisted(() => ({
+  sent: vi.fn(async (_message: unknown) => true),
+  stored: {} as Record<string, unknown>,
+}));
 vi.mock("wxt/browser", () => ({
   browser: {
     runtime: { sendMessage: sent },
-    storage: { local: { get: async () => ({}), set: async () => {} } },
+    storage: {
+      local: {
+        get: async () => ({ ...stored }),
+        set: async (items: object) => void Object.assign(stored, items),
+      },
+    },
   },
 }));
 
@@ -18,6 +26,7 @@ let pip: Window;
 
 beforeEach(() => {
   fakeLayout();
+  delete stored.pipBounds;
   pip = new HappyWindow() as unknown as Window;
   (window as any).documentPictureInPicture = { requestWindow: async () => pip };
   document.body.innerHTML = `<div id="player"></div>
@@ -117,6 +126,26 @@ test("opens at the video's ratio and asks to reshape after a resize", async () =
     expect(sent).toHaveBeenCalledWith(
       expect.objectContaining({ type: "pip-move", width: 853 + 16, height: 480 + 40 }),
     ),
+  );
+});
+
+test("reopens where the window was closed", async () => {
+  const bounds = { screenX: 900, screenY: 120, outerWidth: 340, outerHeight: 600 };
+  for (const [key, value] of Object.entries(bounds)) {
+    Object.defineProperty(pip, key, { value, configurable: true });
+  }
+  await openCaptionedPip(youtube, mountVideo());
+  // Saving starts once the window has been put in place.
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  closeCaptionedPip();
+  const saved = { left: 900, top: 120, width: 340, height: 600 };
+  await vi.waitFor(() => expect(stored.pipBounds).toEqual(saved));
+
+  pip = new HappyWindow() as unknown as Window;
+  sent.mockClear();
+  await openCaptionedPip(youtube, mountVideo());
+  await vi.waitFor(() =>
+    expect(sent).toHaveBeenCalledWith(expect.objectContaining({ type: "pip-move", ...saved })),
   );
 });
 

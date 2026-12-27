@@ -1,13 +1,15 @@
 import { defineContentScript } from "wxt/utils/define-content-script";
 import { serveBridge, type BridgeCommand } from "../lib/sites/bridge";
+import { stepShort } from "../lib/sites/shorts";
 
-// Subtitle tracks are only reachable through the player element's own methods.
+// Subtitle tracks and Shorts are only reachable through the page's own objects.
 export default defineContentScript({
   matches: ["*://*.youtube.com/*"],
   world: "MAIN",
   main() {
     const getPlayer = (): any => {
-      const player = document.getElementById("movie_player") as any;
+      const id = location.pathname.startsWith("/shorts/") ? "shorts-player" : "movie_player";
+      const player = document.getElementById(id) as any;
       return player?.getPlayerResponse ? player : undefined;
     };
 
@@ -15,6 +17,8 @@ export default defineContentScript({
       player.getPlayerResponse()?.captions?.playerCaptionsTracklistRenderer?.captionTracks ?? [];
 
     function run(player: any, command: BridgeCommand): void {
+      if (command.type === "next") stepShort(document, 1);
+      if (command.type === "previous") stepShort(document, -1);
       if (command.type !== "setTrack") return;
       const track = captionTracks(player).find((t) => t.vssId === command.id);
       if (!track) return;

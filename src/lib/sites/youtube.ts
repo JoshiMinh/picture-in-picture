@@ -7,6 +7,11 @@ function captionButton(doc: Document): HTMLElement | null {
   return doc.querySelector<HTMLElement>(".ytp-subtitles-button");
 }
 
+/** Shorts have no next or previous button in the player; the bridge moves them. */
+function onShorts(doc: Document): boolean {
+  return !!doc.location?.pathname.startsWith("/shorts/");
+}
+
 /** The video page before this one in this tab's history, if there is one. */
 function previousWatchEntry(): boolean {
   const navigation = (window as any).navigation;
@@ -51,10 +56,12 @@ export const youtube: SiteAdapter = {
   },
 
   next(doc) {
-    doc.querySelector<HTMLElement>(".ytp-next-button")?.click();
+    if (onShorts(doc)) sendBridge(doc, { type: "next" });
+    else doc.querySelector<HTMLElement>(".ytp-next-button")?.click();
   },
 
   previous(doc, video) {
+    if (onShorts(doc)) return sendBridge(doc, { type: "previous" });
     // Only playlists have a previous button.
     const button = doc.querySelector<HTMLElement>(".ytp-prev-button");
     if (button && isVisible(button)) button.click();

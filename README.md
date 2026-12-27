@@ -84,7 +84,6 @@ pnpm zip:firefox
 | `src/entrypoints/` | Background, injected scripts, page bridges, settings |
 | `src/lib/sites/` | One adapter per site |
 | `src/lib/pip/` | Window, captions, controls |
-| `design/` | Icon and store art |
 | `.github/workflows/` | Release packaging |
 
 ## Release
@@ -149,12 +148,11 @@ YouTube, Google or Netflix.
 | Asset | Size | Required | Status |
 |---|---|---|---|
 | Store icon | 128x128 PNG | Yes | In the package |
-| Screenshots, 1 to 5 | 1280x800 or 640x400 | Yes | `design/screenshot-1.png`, `design/screenshot-2.png` |
-| Small promo tile | 440x280 PNG or JPEG | No, but it helps ranking | `design/promo-440x280.png` |
+| Screenshots, 1 to 5 | 1280x800 or 640x400 | Yes | Take them before submitting |
+| Small promo tile | 440x280 PNG or JPEG | No, but it helps ranking | Not made |
 | Marquee promo tile | 1400x560 PNG or JPEG | No | Not needed |
 
-The screenshots show the real window controls over an original drawing. Use only
-pictures you have the right to show.
+Use only pictures you have the right to show.
 
 ### Privacy tab
 
