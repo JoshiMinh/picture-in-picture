@@ -13,12 +13,16 @@
       select { min-width: 120px; padding: 4px 6px; font: inherit; }
       input { width: 18px; height: 18px; accent-color: #555; }
       p { margin: 20px 0 0; font-size: 12px; opacity: .65; }
+      small { display: block; font-size: 12px; opacity: .65; }
+      [hidden] { display: none; }
     </style>
   </head>
   <body>
     <h2>Playback</h2>
     <label>Automatic picture-in-picture <input type="checkbox" id="autoPip" /></label>
     <label>Skip length <select id="skip"></select></label>
+    <label id="framelessRow">Frameless window on YouTube <input type="checkbox" id="frameless" /></label>
+    <small id="framelessNote">No bar on top, with Chrome's buttons instead of the extension's.</small>
     <h2>Subtitles</h2>
     <div id="captions"></div>
     <p>Change the keyboard shortcut at chrome://extensions/shortcuts.</p>

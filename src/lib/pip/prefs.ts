@@ -9,6 +9,8 @@ export interface CaptionPrefs {
   position: "bottom" | "top";
   /** Seconds for the back and forward buttons. */
   skip: number;
+  /** YouTube opens in Chrome's standard window, which has no bar. */
+  frameless: boolean;
 }
 
 export const defaultPrefs: CaptionPrefs = {
@@ -18,6 +20,7 @@ export const defaultPrefs: CaptionPrefs = {
   color: "white",
   position: "bottom",
   skip: 10,
+  frameless: false,
 };
 
 export const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2];

@@ -13,6 +13,7 @@
 - Replay the last subtitle line.
 - Drag the picture to move the window; it keeps the video's shape.
 - Optional automatic picture-in-picture when you switch tabs.
+- Optional frameless window for YouTube, with no bar above the picture.
 - Other sites get Chrome's standard picture-in-picture, with subtitles copied from
   common players (JW Player, ArtPlayer, Plyr, Video.js, Shaka, DPlayer, Flowplayer).
 
@@ -40,6 +41,11 @@ In the window, the speed button changes the speed and **CC** turns subtitles off
 or picks their language. Right-click the toolbar button and choose **Settings**
 for automatic picture-in-picture, skip length and subtitle style.
 
+**Frameless window on YouTube**, also in Settings, uses Chrome's standard window.
+Subtitles are painted into the picture in your chosen style. Turn them on and pick
+their language in the YouTube player. The window has Chrome's buttons instead of
+the ones below, and the keys below do not work in it.
+
 | Action | Key |
 |---|---|
 | Play or pause | `Space`, `K` |
@@ -52,7 +58,9 @@ for automatic picture-in-picture, skip length and subtitle style.
 
 ## Limits
 
-- Chrome always shows the site address above the window.
+- Chrome always shows the site address above the window, except the frameless one.
+- The frameless window is not available on Netflix, whose protected video cannot
+  be copied, or in Firefox.
 - Netflix image-based subtitles cannot be shown.
 - Seeking, language and episode controls rely on undocumented site APIs, and site
   redesigns can break subtitle detection.

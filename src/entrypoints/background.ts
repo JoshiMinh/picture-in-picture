@@ -123,7 +123,7 @@ export default defineBackground(() => {
   }
 
   function openSettings(): void {
-    browser.windows.create({ url: "/settings.html", type: "popup", width: 340, height: 480 });
+    browser.windows.create({ url: "/settings.html", type: "popup", width: 340, height: 540 });
   }
 
   type PipMessage = MoveMessage | { type: "pip-settings" };

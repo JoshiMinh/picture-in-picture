@@ -26,6 +26,16 @@ async function main(): Promise<void> {
     save({ skip: Number(skip.value) });
   });
 
+  const frameless = document.getElementById("frameless") as HTMLInputElement;
+  frameless.checked = prefs.frameless;
+  frameless.addEventListener("change", () => {
+    save({ frameless: frameless.checked });
+  });
+  // Firefox cannot open its standard window for an extension.
+  if (!document.pictureInPictureEnabled) {
+    for (const id of ["framelessRow", "framelessNote"]) document.getElementById(id)!.hidden = true;
+  }
+
   for (const row of CAPTION_ROWS) {
     const label = document.createElement("label");
     const select = document.createElement("select");
